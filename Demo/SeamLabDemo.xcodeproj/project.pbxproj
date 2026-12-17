@@ -1,0 +1,374 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		4D30B9645660AC8EFC455412 /* SeamLabDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28C18F6869CE5AA66458E93D /* SeamLabDemo.swift */; };
+		A5505ABD4E51313876F4BA75 /* SeamUI in Frameworks */ = {isa = PBXBuildFile; productRef = CACA1BC76F1366CA222CB4B9 /* SeamUI */; };
+		E6107A8EAF2A61332F2782DC /* PanelFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAFA8763A095289BAC5E8354 /* PanelFlowTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		E2D3435AC181D5D23BD1F03D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 95AF4AE732250AD5C9906F51 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D276EEA01D61D9464EE8E765;
+			remoteInfo = SeamLabDemo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		28C18F6869CE5AA66458E93D /* SeamLabDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeamLabDemo.swift; sourceTree = "<group>"; };
+		6527CB73B8EEC48EECAF6910 /* PanelFlowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PanelFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7197E543D09BE8E0BD36356D /* SeamLabDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SeamLabDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FAFA8763A095289BAC5E8354 /* PanelFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanelFlowTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		3ED73C6306E4650944EFA1AE /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7CE107F15FE2EBB3D9E8003F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A5505ABD4E51313876F4BA75 /* SeamUI in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		4C8F96903F040F7A31099DC2 = {
+			isa = PBXGroup;
+			children = (
+				28C18F6869CE5AA66458E93D /* SeamLabDemo.swift */,
+				B9EC00EF0F490D725E7A025D /* UITests */,
+				BF93F4355CF87FB563EB0DC1 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B9EC00EF0F490D725E7A025D /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				FAFA8763A095289BAC5E8354 /* PanelFlowTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		BF93F4355CF87FB563EB0DC1 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7197E543D09BE8E0BD36356D /* SeamLabDemo.app */,
+				6527CB73B8EEC48EECAF6910 /* PanelFlowTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		57C92C98CAC012052620F52C /* PanelFlowTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3DA84F65D31DC6B3BCEE8877 /* Build configuration list for PBXNativeTarget "PanelFlowTests" */;
+			buildPhases = (
+				E2282AC9F2C64E57657648A4 /* Sources */,
+				3ED73C6306E4650944EFA1AE /* Frameworks */,
+				1E24D6B6660DA90CCD57A975 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3C490E744783B0AB641092EF /* PBXTargetDependency */,
+			);
+			name = PanelFlowTests;
+			packageProductDependencies = (
+			);
+			productName = PanelFlowTests;
+			productReference = 6527CB73B8EEC48EECAF6910 /* PanelFlowTests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		D276EEA01D61D9464EE8E765 /* SeamLabDemo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3854448214281D0BEAB7AE06 /* Build configuration list for PBXNativeTarget "SeamLabDemo" */;
+			buildPhases = (
+				CF8C03A8A5706D6E2B89283B /* Sources */,
+				7CE107F15FE2EBB3D9E8003F /* Frameworks */,
+				59DED47B51B17E6C62026EF0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SeamLabDemo;
+			packageProductDependencies = (
+				CACA1BC76F1366CA222CB4B9 /* SeamUI */,
+			);
+			productName = SeamLabDemo;
+			productReference = 7197E543D09BE8E0BD36356D /* SeamLabDemo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		95AF4AE732250AD5C9906F51 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					57C92C98CAC012052620F52C = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = D276EEA01D61D9464EE8E765;
+					};
+					D276EEA01D61D9464EE8E765 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 15CCBA90AD804BECB6B6BFB4 /* Build configuration list for PBXProject "SeamLabDemo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 4C8F96903F040F7A31099DC2;
+			packageReferences = (
+				5D7EAFDDC62452521DBD361A /* XCLocalSwiftPackageReference ".." */,
+			);
+			productRefGroup = BF93F4355CF87FB563EB0DC1 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D276EEA01D61D9464EE8E765 /* SeamLabDemo */,
+				57C92C98CAC012052620F52C /* PanelFlowTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1E24D6B6660DA90CCD57A975 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		59DED47B51B17E6C62026EF0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CF8C03A8A5706D6E2B89283B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4D30B9645660AC8EFC455412 /* SeamLabDemo.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E2282AC9F2C64E57657648A4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E6107A8EAF2A61332F2782DC /* PanelFlowTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3C490E744783B0AB641092EF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D276EEA01D61D9464EE8E765 /* SeamLabDemo */;
+			targetProxy = E2D3435AC181D5D23BD1F03D /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		08BE4C00876C0E4C2E4AAD98 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		5316E9260406F2C6AF402C74 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.seamlab.inspector.demo.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SeamLabDemo;
+			};
+			name = Debug;
+		};
+		69C70A0F2586ADD39FE4A246 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		870726C349EB71AC62F1D7DF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.seamlab.inspector.demo.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SeamLabDemo;
+			};
+			name = Release;
+		};
+		8828A910BF1A4114748D64FB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SNP47ALDN4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.seamlab.inspector.demo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		E9ADBED89205534E632F7E4E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = SNP47ALDN4;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.seamlab.inspector.demo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		15CCBA90AD804BECB6B6BFB4 /* Build configuration list for PBXProject "SeamLabDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				69C70A0F2586ADD39FE4A246 /* Debug */,
+				08BE4C00876C0E4C2E4AAD98 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3854448214281D0BEAB7AE06 /* Build configuration list for PBXNativeTarget "SeamLabDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E9ADBED89205534E632F7E4E /* Debug */,
+				8828A910BF1A4114748D64FB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3DA84F65D31DC6B3BCEE8877 /* Build configuration list for PBXNativeTarget "PanelFlowTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5316E9260406F2C6AF402C74 /* Debug */,
+				870726C349EB71AC62F1D7DF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		5D7EAFDDC62452521DBD361A /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CACA1BC76F1366CA222CB4B9 /* SeamUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5D7EAFDDC62452521DBD361A /* XCLocalSwiftPackageReference ".." */;
+			productName = SeamUI;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 95AF4AE732250AD5C9906F51 /* Project object */;
+}

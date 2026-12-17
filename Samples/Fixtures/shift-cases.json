@@ -1,0 +1,19 @@
+{
+  "canvasWidth": 3240,
+  "seams": [1080, 2160],
+  "margin": 12,
+  "cases": [
+    {"id":"noRegions", "photo":[-140,3380], "regions":[], "expectedDX":0},
+    {"id":"alreadyClear", "photo":[-140,3380], "regions":[[340,440],[1710,1900]], "expectedDX":0},
+    {"id":"moveRight", "photo":[-140,3380], "regions":[[1040,1140]], "expectedDX":52},
+    {"id":"moveLeft", "photo":[-140,3380], "regions":[[1010,1110]], "expectedDX":-42},
+    {"id":"avoidSecondFace", "photo":[-140,3380], "regions":[[1040,1140],[2050,2120]], "expectedDX":-72},
+    {"id":"noOverscan", "photo":[0,3240], "regions":[[1040,1140]], "expectedDX":null},
+    {"id":"equalDistancePreferLeft", "photo":[-140,3380], "regions":[[1030,1130]], "expectedDX":-62},
+    {"id":"exactClearance", "photo":[-140,3380], "regions":[[1092,1192]], "expectedDX":0},
+    {"id":"respectPhotoEdge", "photo":[-30,3380], "regions":[[1040,1140]], "expectedDX":-72},
+    {"id":"keepThirdFaceOnCanvas", "photo":[-140,3380], "regions":[[1040,1140],[3150,3230]], "expectedDX":-72},
+    {"id":"onlyOneFeasiblePosition", "photo":[-52,3250], "regions":[[1040,1140]], "expectedDX":52},
+    {"id":"conflictingFaces", "photo":[-100,3340], "regions":[[1040,1140],[2050,2120],[2190,2280]], "expectedDX":null}
+  ]
+}

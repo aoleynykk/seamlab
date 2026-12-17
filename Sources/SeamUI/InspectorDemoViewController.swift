@@ -1,0 +1,174 @@
+#if canImport(UIKit)
+import UIKit
+import SeamCore
+import SeamSamples
+
+/// A calibration screen. No Photos access and no writes to the library.
+@MainActor
+public final class InspectorDemoViewController: UIViewController {
+    private let overview = UIImageView()
+    private let detail = UIImageView()
+    private let status = UILabel()
+    private let tools = EditorToolbar(frame: .zero)
+    private let openButton = UIButton(type: .system)
+    private var seam = 0
+    private var damaged = false
+    private var samples: [CGImage] = []
+    private var loading: Task<Void, Never>?
+
+    public override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        view.tintColor = UIColor { traits in
+            traits.userInterfaceStyle == .dark
+                ? UIColor(red: 0.82, green: 0.95, blue: 0.47, alpha: 1)
+                : UIColor(red: 0.10, green: 0.38, blue: 0.29, alpha: 1)
+        }
+        let scroll = UIScrollView()
+        scroll.contentInsetAdjustmentBehavior = .never
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 14
+        let dock = UIView()
+        for item in [scroll, dock] as [UIView] { view.addSubview(item) }
+        scroll.addSubview(stack)
+        dock.addSubview(tools)
+        dock.addSubview(openButton)
+        for item in [scroll, stack, dock, tools, openButton] as [UIView] {
+            item.translatesAutoresizingMaskIntoConstraints = false
+        }
+
+        let heading = label("Seam Inspector", .largeTitle)
+        heading.accessibilityTraits.insert(.header)
+        let caption = label("3 slides  ·  1080 × 1350 px each", .subheadline)
+        caption.textColor = .secondaryLabel
+        status.numberOfLines = 0
+        status.font = .preferredFont(forTextStyle: .headline)
+        status.adjustsFontForContentSizeCategory = true
+        status.text = "Loading calibration images…"
+        status.accessibilityIdentifier = "inspector.status"
+        for picture in [overview, detail] {
+            picture.contentMode = .scaleAspectFit
+            picture.backgroundColor = .secondarySystemBackground
+            picture.clipsToBounds = true
+            picture.layer.cornerRadius = 10
+            picture.layer.magnificationFilter = .nearest
+        }
+        let hint = label("The cut is in the center. Add a test stripe to the last column of slide 1, then inspect both seams.", .body)
+        hint.textColor = .secondaryLabel
+        for item in [heading, caption, overview, status, detail, hint] as [UIView] {
+            stack.addArrangedSubview(item)
+        }
+        stack.setCustomSpacing(4, after: heading)
+        let safe = view.safeAreaLayoutGuide
+        let content = scroll.contentLayoutGuide
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: safe.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: dock.topAnchor, constant: -8),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 14),
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 18),
+            stack.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -18),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -18),
+            stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -36),
+            overview.heightAnchor.constraint(equalTo: overview.widthAnchor, multiplier: 1350.0 / 3240.0),
+            detail.heightAnchor.constraint(equalTo: detail.widthAnchor, multiplier: 0.5),
+            dock.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 10),
+            dock.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -10),
+            dock.bottomAnchor.constraint(equalTo: safe.bottomAnchor, constant: -8),
+            tools.leadingAnchor.constraint(equalTo: dock.leadingAnchor),
+            tools.trailingAnchor.constraint(equalTo: dock.trailingAnchor),
+            tools.topAnchor.constraint(equalTo: dock.topAnchor),
+            tools.bottomAnchor.constraint(equalTo: dock.bottomAnchor),
+            openButton.centerXAnchor.constraint(equalTo: dock.centerXAnchor),
+            openButton.centerYAnchor.constraint(equalTo: dock.centerYAnchor),
+            openButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        ])
+        updateDockHeight()
+        tools.onClose = { [weak self] in self?.showTools(false) }
+        tools.addTool("Seam 1", id: "seam.first") { [weak self] in self?.select(0) }
+        tools.addTool("Seam 2", id: "seam.second") { [weak self] in self?.select(1) }
+        tools.addTool("Reset", id: "seam.reset") { [weak self] in self?.setFault(false) }
+        tools.addTool("Add 1 px stripe", id: "seam.fault") { [weak self] in self?.setFault(true) }
+        openButton.setTitle("Open tools", for: .normal)
+        openButton.accessibilityIdentifier = "editor.open"
+        openButton.isHidden = true
+        openButton.addAction(UIAction { [weak self] _ in self?.showTools(true) }, for: .touchUpInside)
+
+        loading = Task { [weak self] in
+            do {
+                let result = try await Task.detached(priority: .userInitiated) {
+                    try [Calibration.join(Calibration.correct), Calibration.join(Calibration.damaged)]
+                }.value
+                guard let self, !Task.isCancelled else { return }
+                self.samples = result
+                self.render()
+            } catch {
+                self?.status.text = "Could not read the sample PNGs. Check the package resources."
+            }
+        }
+    }
+
+    private var dockHeight: NSLayoutConstraint?
+
+    private func updateDockHeight() {
+        let font = UIFont.preferredFont(forTextStyle: .headline, compatibleWith: traitCollection)
+        let height = max(68, ceil(font.lineHeight) + 32)
+        if dockHeight == nil {
+            dockHeight = tools.heightAnchor.constraint(equalToConstant: height)
+            dockHeight?.isActive = true
+        }
+        dockHeight?.constant = height
+    }
+
+    public override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if isViewLoaded, previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            updateDockHeight()
+        }
+    }
+
+    private func label(_ text: String, _ style: UIFont.TextStyle) -> UILabel {
+        let result = UILabel()
+        result.text = text
+        result.font = .preferredFont(forTextStyle: style)
+        result.adjustsFontForContentSizeCategory = true
+        result.numberOfLines = 0
+        return result
+    }
+
+    private func showTools(_ visible: Bool) {
+        tools.isHidden = !visible
+        openButton.isHidden = visible
+        let focus: UIView = visible ? tools.closeButton : openButton
+        UIAccessibility.post(notification: .layoutChanged, argument: focus)
+    }
+
+    private func select(_ index: Int) {
+        seam = index
+        render()
+    }
+
+    private func setFault(_ enabled: Bool) {
+        damaged = enabled
+        render()
+    }
+
+    private func render() {
+        guard samples.count == 2 else { return }
+        let image = samples[damaged ? 1 : 0]
+        let cut = Carousel.seams[seam]
+        let area = CGRect(x: cut - 48, y: 716, width: 96, height: 48)
+        guard let crop = image.cropping(to: area) else { return }
+        overview.image = UIImage(cgImage: image)
+        detail.image = UIImage(cgImage: crop)
+        let mode = damaged ? "Stripe at x = 1079" : "Original tiles"
+        status.text = "Seam \(seam + 1)  ·  x = \(cut)\n\(mode)"
+        detail.isAccessibilityElement = true
+        detail.accessibilityLabel = damaged && seam == 0
+            ? "A white stripe, one pixel wide, appears just left of the cut."
+            : "The central green curve crosses this cut without a stripe."
+    }
+}
+#endif

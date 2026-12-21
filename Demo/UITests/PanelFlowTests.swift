@@ -2,6 +2,49 @@ import CoreGraphics
 import XCTest
 
 final class PanelFlowTests: XCTestCase {
+    func testPinchPanUndoAndResetKeepTheCutFixed() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let overview = app.descendants(matching: .any)["inspector.overview"]
+        let detail = app.descendants(matching: .any)["inspector.detail"]
+        let status = app.staticTexts["inspector.status"]
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@", "Original tiles"),
+                                evaluatedWith: status)
+        wait(for: [ready], timeout: 10)
+        let initial = try XCTUnwrap(overview.value as? String)
+        XCTAssertTrue(initial.contains("1.00×"))
+
+        overview.pinch(withScale: 2, velocity: 1.5)
+        let zoomed = try XCTUnwrap(overview.value as? String)
+        XCTAssertFalse(zoomed.contains("1.00×"))
+        let beforePan = detail.screenshot().pngRepresentation
+
+        let from = overview.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.60))
+        let to = overview.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.30))
+        from.press(forDuration: 0.15, thenDragTo: to)
+        XCTAssertNotEqual(overview.value as? String, zoomed)
+        XCTAssertNotEqual(detail.screenshot().pngRepresentation, beforePan)
+        XCTAssertTrue(status.label.contains("1080"))
+
+        let strip = app.scrollViews["editor.tools"]
+        let undo = app.buttons["photo.undo"]
+        if !undo.isHittable { strip.swipeLeft() }
+        undo.tap()
+        XCTAssertEqual(overview.value as? String, zoomed)
+
+        overview.pinch(withScale: 0.25, velocity: -1.5)
+        XCTAssertEqual(overview.value as? String, initial)
+        undo.tap()
+        XCTAssertEqual(overview.value as? String, zoomed)
+
+        let reset = app.buttons["seam.reset"]
+        if !reset.isHittable { strip.swipeRight() }
+        reset.tap()
+        XCTAssertEqual(overview.value as? String, initial)
+        from.press(forDuration: 0.15, thenDragTo: to)
+        XCTAssertEqual(overview.value as? String, initial)
+    }
+
     func testPanoramaTapsAndToolbarSelectTheSameSeam() {
         let app = XCUIApplication()
         app.launch()

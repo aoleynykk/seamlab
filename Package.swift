@@ -14,6 +14,6 @@ let package = Package(
                 resources: [.copy("Fixtures")]),
         .target(name: "SeamUI", dependencies: ["SeamCore", "SeamSamples"]),
         .testTarget(name: "SeamCoreTests", dependencies: ["SeamCore", "SeamSamples"]),
-        .testTarget(name: "SeamUITests", dependencies: ["SeamUI"])
+        .testTarget(name: "SeamUITests", dependencies: ["SeamUI", "SeamCore"])
     ]
 )

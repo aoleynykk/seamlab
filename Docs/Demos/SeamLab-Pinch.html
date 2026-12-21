@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeamLab · Pinch and Fill</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #f5f4ed; color: #172b3c; font: 16px/1.5 system-ui,sans-serif }
+  main { width: min(860px,100% - 32px); margin: 24px auto }
+  header, .row, .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+  header, .row { justify-content: space-between }
+  header { font: 600 13px ui-monospace,monospace; border-bottom: 1px solid #bcc7c6; padding-bottom: 12px }
+  a { color: inherit; font: 800 20px system-ui; text-decoration: none }
+  a::before { content: ""; display: inline-block; border-inline: 6px solid; width: 6px; height: 16px; background: #dcf277; margin-right: 8px }
+  h1 { font-size: clamp(28px,5vw,44px); line-height: 1.1; letter-spacing: -.04em; margin: 24px 0 8px }
+  p { margin: 0 0 16px }
+  #scene { width: 100%; display: block; border-radius: 14px; background: #172b3c; touch-action: none; cursor: crosshair; user-select: none }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 18px; font-size: 14px }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border: 2px solid; border-radius: 50%; margin-right: 6px; vertical-align: -2px }
+  .legend span:first-child::before { background: #dcf277 }
+  .legend span:last-child::before { border-color: #c04d28 }
+  input { width: 100%; height: 32px; margin: 2px 0 12px; accent-color: #172b3c }
+  button { min-height: 44px; padding: 6px 14px; font: 600 15px system-ui; border: 1px solid #95a1a5; border-radius: 10px; color: inherit; background: transparent; cursor: pointer }
+  button:first-child { background: #172b3c; color: white }
+  :focus-visible { outline: 3px solid #c04d28; outline-offset: 3px }
+  section { background: #172b3c; color: #fff; border-radius: 14px; padding: 14px 18px; margin: 18px 0 12px }
+  strong { color: #dcf277; font-size: 18px }
+  .limited { color: #ffad94 }
+  output, #values { font: 600 14px/1.6 ui-monospace,monospace }
+  #values { margin-top: 6px }
+  aside { font-size: 14px; color: #415965 }
+</style>
+<main>
+  <header><a href="index.html" aria-label="All SeamLab demos">SeamLab</a><span>SL-02 / PINCH AND FILL</span></header>
+  <h1>Keep a detail under your fingers</h1>
+  <p>Drag the ring to simulate moving two fingers together. Change their spread with the slider. Try <b>Fill limit</b> and watch the green dot.</p>
+  <svg id="scene" viewBox="0 0 3240 1350" tabindex="0" role="group" aria-label="Pinch center. Use arrow keys to move and Escape to reset.">
+    <image id="photo" href="../../Samples/Fixtures/panorama.png" width="4000" height="2000" preserveAspectRatio="xMidYMid slice"/>
+    <path d="M1080 0V1350 M2160 0V1350" stroke="#172b3c" stroke-width="12"/>
+    <path d="M1080 0V1350 M2160 0V1350" stroke="white" stroke-width="7" stroke-dasharray="24 18"/>
+    <line id="distance" stroke="#172b3c" stroke-width="10" stroke-dasharray="18 10"/>
+    <g id="center" fill="none">
+      <circle r="55" stroke="#172b3c" stroke-width="23"/>
+      <circle r="55" stroke="#ff9277" stroke-width="12"/>
+    </g>
+    <circle id="anchor" r="30" fill="#dcf277" stroke="#172b3c" stroke-width="10"/>
+  </svg>
+  <div class="legend"><span>Photo detail</span><span>Pinch center</span></div>
+  <div class="row"><label for="factor"><b>Scale from gesture start</b></label><output id="value" for="factor"></output></div>
+  <input id="factor" type="range" min="0.5" max="2" step="0.01" value="1.25">
+  <div class="controls">
+    <button id="move">Move and zoom</button>
+    <button id="fill">Fill limit</button>
+    <button id="reset">Reset</button>
+  </div>
+  <section aria-live="polite">
+    <strong id="result"></strong>
+    <div id="values"></div>
+  </section>
+  <aside>The synthetic panorama is cropped to stand in for a 4000 × 2000 px photo. The detail at (1400, 800) starts on the first seam. Fill keeps the 3240 × 1350 px canvas covered, even when the detail has to leave the ring.</aside>
+</main>
+<script>
+  const byId = id => document.getElementById(id)
+  const scene = byId('scene'), factor = byId('factor')
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
+  const round = v => Number(v.toFixed(2))
+  let x, y
+
+  // Model one gesture from a fixed start pose. All positions are in document pixels.
+  function render() {
+    const scale = Math.max(0.81, 0.9 * Number(factor.value))
+    const left = clamp(x - 1400 * scale, 3240 - 4000 * scale, 0)
+    const top = clamp(y - 800 * scale, 1350 - 2000 * scale, 0)
+    const ax = left + 1400 * scale, ay = top + 800 * scale
+    const gap = round(Math.hypot(x - ax, y - ay))
+    byId('photo').setAttribute('transform', 'translate(' + left + ' ' + top + ') scale(' + scale + ')')
+    byId('anchor').setAttribute('cx', ax)
+    byId('anchor').setAttribute('cy', ay)
+    byId('center').setAttribute('transform', 'translate(' + x + ' ' + y + ')')
+    for (const [key, value] of Object.entries({x1:x, y1:y, x2:ax, y2:ay})) {
+      byId('distance').setAttribute(key, value)
+    }
+    byId('value').textContent = Number(factor.value).toFixed(2) + '×'
+    byId('result').classList.toggle('limited', gap > 0)
+    byId('result').textContent = gap ? 'Fill limit · ' + gap + ' px from center' : 'Detail follows the pinch center'
+    byId('values').textContent = 'Scale ' + scale.toFixed(3) + ' · Origin (' + round(left) + ', ' + round(top) + ') px'
+  }
+
+  function preset(cx, cy, multiplier) {
+    x = cx
+    y = cy
+    factor.value = multiplier
+    render()
+  }
+  function reset() { preset(1080, 540, 1) }
+  byId('reset').onclick = reset
+  byId('move').onclick = () => preset(1200, 600, 1.25)
+  byId('fill').onclick = () => preset(1200, 600, 0.5)
+  factor.oninput = render
+
+  function moveCenter(event) {
+    if (!scene.hasPointerCapture(event.pointerId)) return
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(scene.getScreenCTM().inverse())
+    x = clamp(p.x, 0, 3240)
+    y = clamp(p.y, 0, 1350)
+    render()
+  }
+  scene.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return
+    scene.setPointerCapture(event.pointerId)
+    moveCenter(event)
+  }
+  scene.onpointermove = moveCenter
+  scene.onpointercancel = event => { if (event.isPrimary) reset() }
+  scene.onkeydown = event => {
+    if (event.key === 'Escape') return reset()
+    const delta = {ArrowLeft:[-10,0], ArrowRight:[10,0], ArrowUp:[0,-10], ArrowDown:[0,10]}[event.key]
+    if (!delta) return
+    event.preventDefault()
+    x = clamp(x + delta[0], 0, 3240)
+    y = clamp(y + delta[1], 0, 1350)
+    render()
+  }
+  reset()
+</script>
+</html>

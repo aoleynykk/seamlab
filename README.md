@@ -1,6 +1,6 @@
 # SeamLab
 
-A small iOS experiment for checking carousel seams. Inspect two neighboring tiles, introduce a controlled one-pixel stripe, close a scrolling panel, and compare a protected region with both cut positions.
+A small iOS experiment for checking carousel seams. Reframe a panorama across three slides, inspect two neighboring tiles and introduce a controlled one-pixel stripe.
 
 ## Interactive demos
 
@@ -8,6 +8,7 @@ Open [the demo gallery](Docs/Demos/index.html) in a browser from a local checkou
 
 - [Smart Seams](Docs/Demos/SeamLab-Discovery.html#lab) shows why shifting a photo by +52 px can break the adjacent cut. Try −72 px and compare both edges.
 - [Hit testing](Docs/Demos/SeamLab-HitTesting.html) lets you tap a panorama and change zoom. Compare 138 pt and 139 pt at 1×.
+- [Pinch and Fill](Docs/Demos/SeamLab-Pinch.html) simulates a moving pinch center. Compare **Move and zoom** with **Fill limit** to see when the photo stops tracking one axis.
 
 ## Run the calibration app
 
@@ -20,24 +21,34 @@ open Demo/SeamLabDemo.xcodeproj
 
 Select the SeamLabDemo scheme and an iPhone simulator. Press Command-R to run. If Xcode asks for signing when a physical device is selected, select your development team and your own bundle ID.
 
-1. Tap below the second triangle on the panorama to inspect **Seam 2**. Tap between the triangles and check that the selection stays on Seam 2. Return to **Seam 1**, scroll the bottom action strip to the end and tap **Add 1 px stripe**.
+### Reframe the photo
+
+1. Pinch outward on the panorama. In Simulator, hold Option and drag outward. The fixture starts at exactly 1× Fill, so zoom in to make room to pan.
+2. Drag the photo with one finger. The triangular markers stay on the document cuts. The detail view follows the same crop. Tap the other cut to check it without changing the framing.
+3. Pinch inward or drag toward a corner. Fill stops each edge at the canvas boundary. **Undo crop** restores the previous framing in one step, including a continuous drag and pinch. **Reset** returns to the original framing and removes the test stripe.
+
+### Check the synthetic stripe
+
+1. Tap **Reset** to start at 1×. Tap below the second triangle on the panorama to inspect **Seam 2**. Tap between the triangles and check that the selection stays on Seam 2. Return to **Seam 1**, scroll the bottom action strip to the end and tap **Add 1 px stripe**.
 2. The last column of slide 1 turns white. Close the tools with **×** and reopen them. The chosen tiles must remain in place.
 3. Return the action strip to the beginning. Tap **Seam 2**. The stripe is still in slide 1, outside this view. Tap **Reset** and return to **Seam 1**.
 
-The demo reads the bundled synthetic PNG files. Each detail panel shows 96 × 48 source pixels, centered on the boundary. The status describes the chosen fixture. The PNG comparison in XCTest establishes the actual pixel differences. The current demo does not import photos or render new exports.
+The demo reads the bundled synthetic PNG files. The detail panel covers 96 × 48 document pixels centered on the chosen cut. At 1× this is also 96 × 48 source pixels. The stripe belongs to source column 1079 and moves with the photo. The PNG comparison in XCTest establishes the actual pixel differences. The current demo does not import photos or render new exports.
 
 ## Test paths
 
 | Where | Scope |
 | --- | --- |
 | Terminal, swift test | Pure Swift tests. On macOS this also runs the Core Graphics PNG checks. UIKit code is conditional. |
-| Package.swift opened in Xcode, SeamLab-Package scheme on iPhone Simulator | Core tests, aspect-fit hit testing and toolbar layout at three widths in both layout directions. |
-| Demo/SeamLabDemo.xcodeproj, SeamLabDemo scheme, Command-U | Two English-language XCUITests cover panorama selection, toolbar selection, the last action after scrolling, closing and reopening. |
+| Package.swift opened in Xcode, SeamLab-Package scheme on iPhone Simulator | Core tests, aspect-fit hit testing, gesture transitions and cancellation, preview geometry and toolbar layout at three widths in both layout directions. |
+| Demo/SeamLabDemo.xcodeproj, SeamLabDemo scheme, Command-U | XCUITests cover pinch, drag, undo, reset, seam selection and closing the panel after scrolling. |
 
 A successful geometry test does not prove that a touch will survive gesture arbitration. Keep the UI test and also exercise the controls while the strip is decelerating on hardware. Record results in EVIDENCE.md.
 
 ## Code map
 
+- `Sources/SeamCore/PhotoTransform.swift` maps oriented source pixels to document pixels and enforces Fill. `PhotoFraming` in SeamUI treats overlapping gestures as a single edit. The pinch center controls translation while both recognizers are active. Cancellation restores the framing from before the first gesture.
+- `PhotoPreview` samples the same image and transform in two fixed document windows using Core Animation. Gesture updates change the sampled rectangles without cropping a new bitmap.
 - Sources/SeamCore/Carousel.swift defines half-open pixel columns, conflicts, and a deterministic horizontal shift. All coordinates are in the document. Candidate shifts come from the ends of each allowed interval. A nonzero solution closest to zero must touch a bound. Checking every candidate against every protected box is quadratic in the number of box/seam pairs, appropriate for a small set of boxes. Detection and app integration are separate work.
 - Samples/Calibration.swift assembles ordered, upright, opaque PNG fixtures into an sRGB bitmap for calibration. It deliberately allocates a full reference surface. A production exporter will draw one tile at a time.
 - Sources/SeamUI/EditorToolbar.swift keeps the scrolling strip and close button in separate layout regions. InspectorDemoViewController.swift loads the two fixture sets off the main actor and selects a seam for inspection.

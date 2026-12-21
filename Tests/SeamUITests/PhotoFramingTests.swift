@@ -1,0 +1,106 @@
+#if canImport(UIKit)
+import UIKit
+import XCTest
+import SeamCore
+@testable import SeamUI
+
+final class PhotoFramingTests: XCTestCase {
+    private let size = CGSize(width: 3240, height: 1350)
+    private let center = CGPoint(x: 1620, y: 675)
+
+    private func zoomed() throws -> PhotoFraming {
+        var edit = PhotoFraming(fill: try XCTUnwrap(PhotoTransform(filling: size)))
+        edit.handle(.pinch(.began, scale: 1, centroid: center, panTranslation: .zero))
+        edit.handle(.pinch(.changed, scale: 2, centroid: center, panTranslation: .zero))
+        edit.handle(.pinch(.ended, scale: 2, centroid: nil, panTranslation: .zero))
+        return edit
+    }
+
+    func test_panUsesTotalTranslationAndRespectsFillAtBothExtremes() throws {
+        var edit = try zoomed()
+        edit.handle(.pan(.began, translation: CGPoint(x: 50, y: 0)))
+        edit.handle(.pan(.changed, translation: CGPoint(x: 100.5, y: -31.25)))
+        XCTAssertEqual(edit.photo.origin, CGPoint(x: -1519.5, y: -706.25))
+        edit.handle(.pan(.changed, translation: CGPoint(x: 5000, y: 5000)))
+        XCTAssertEqual(edit.photo.origin, .zero)
+        edit.handle(.pan(.ended, translation: CGPoint(x: -5000, y: -5000)))
+        XCTAssertEqual(edit.photo.origin, CGPoint(x: -3240, y: -1350))
+        edit.reset()
+        edit.handle(.pan(.began, translation: .zero))
+        edit.handle(.pan(.ended, translation: CGPoint(x: 100, y: -30)))
+        XCTAssertEqual(edit.photo.origin, .zero)
+    }
+
+    func test_panPinchPanTracksCenterOnceAndUndoesAsOneEdit() throws {
+        var edit = try zoomed()
+        let original = edit.photo
+        edit.handle(.pan(.began, translation: CGPoint(x: 100, y: 0)))
+        let anchor = edit.photo.sourcePoint(forDocumentPoint: center)
+        edit.handle(.pinch(.began, scale: 1, centroid: center, panTranslation: .zero))
+        let translation = CGPoint(x: 180, y: 50)
+        let moved = CGPoint(x: 1700, y: 725)
+        edit.handle(.pinch(.changed, scale: 1.25, centroid: moved, panTranslation: translation))
+        edit.handle(.pan(.changed, translation: translation))
+        XCTAssertEqual(edit.photo.documentPoint(forSourcePoint: anchor), moved)
+        let lastTwoFingerFrame = edit.photo
+        edit.handle(.pinch(.ended, scale: 1.25, centroid: nil, panTranslation: translation))
+        edit.handle(.pan(.changed, translation: translation))
+        XCTAssertEqual(edit.photo, lastTwoFingerFrame)
+        edit.handle(.pan(.ended, translation: CGPoint(x: 210, y: 50)))
+        XCTAssertEqual(edit.photo.origin.x, lastTwoFingerFrame.origin.x + 30)
+        edit.undo()
+        XCTAssertEqual(edit.photo, original)
+        XCTAssertFalse(edit.canUndo)
+    }
+
+    func test_cancellingEitherRecognizerRestoresTheWholeEditAndPriorUndo() throws {
+        for cancellation in [PhotoGesture.pan(.cancelled, translation: .zero),
+                             .pinch(.cancelled, scale: 1, centroid: nil, panTranslation: .zero),
+                             .cancel] {
+            var edit = try zoomed()
+            let original = edit.photo
+            edit.handle(.pan(.began, translation: CGPoint(x: 100, y: 0)))
+            edit.handle(.pinch(.began, scale: 1.5, centroid: center, panTranslation: .zero))
+            XCTAssertNotEqual(edit.photo, original)
+            edit.handle(cancellation)
+            edit.handle(.pan(.ended, translation: .zero))
+            edit.handle(.pinch(.ended, scale: 1.5, centroid: nil, panTranslation: .zero))
+            XCTAssertEqual(edit.photo, original)
+            edit.undo()
+            XCTAssertEqual(edit.photo, PhotoTransform(filling: size))
+        }
+    }
+
+    func test_viewportPaddingAndScaleDoNotChangeTheDocumentEdit() throws {
+        for width in [CGFloat(324), 648] {
+            let bounds = CGRect(x: 11, y: 17, width: width + 36, height: width * 1350 / 3240)
+            let layout = try XCTUnwrap(OverviewLayout(bounds: bounds, imageSize: size))
+            let point = layout.documentPoint(CGPoint(x: bounds.midX, y: bounds.midY))
+            let delta = layout.documentTranslation(CGPoint(x: width / 10, y: -width / 20))
+            XCTAssertEqual(point, center)
+            var edit = try zoomed()
+            edit.handle(.pan(.began, translation: .zero))
+            edit.handle(.pan(.ended, translation: delta))
+            XCTAssertEqual(edit.photo.origin, CGPoint(x: -1296, y: -837))
+        }
+    }
+
+    @MainActor
+    func test_overviewAndDetailSampleTheSamePhotoAtTheSeam() async throws {
+        let image = try XCTUnwrap(UIGraphicsImageRenderer(size: CGSize(width: 24, height: 10)).image { _ in }.cgImage)
+        let overview = SeamOverviewView(frame: CGRect(x: 0, y: 0, width: 324, height: 135))
+        let detail = PhotoPreview(frame: CGRect(x: 0, y: 0, width: 192, height: 96))
+        let photo = try zoomed().photo
+        let window = CGRect(x: 1032, y: 716, width: 96, height: 48)
+        overview.display(image, photo: photo, selectedIndex: 0)
+        detail.display(image, photo: photo, documentRect: window)
+        let full = overview.photoLayer.contentsRect
+        let sample = detail.photoLayer.contentsRect
+        XCTAssertEqual(full, CGRect(x: 0.25, y: 0.25, width: 0.5, height: 0.5))
+        XCTAssertEqual(sample.midX, full.minX + full.width / 3, accuracy: 1e-6)
+        XCTAssertEqual(sample.midY, full.minY + full.height * 740 / 1350, accuracy: 1e-6)
+        XCTAssertEqual(sample.width * size.width, 48, accuracy: 1e-6)
+        XCTAssertEqual(sample.height * size.height, 24, accuracy: 1e-6)
+    }
+}
+#endif

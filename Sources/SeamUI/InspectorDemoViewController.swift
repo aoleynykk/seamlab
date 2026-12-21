@@ -7,12 +7,14 @@ import SeamSamples
 @MainActor
 public final class InspectorDemoViewController: UIViewController {
     private let overview = SeamOverviewView(frame: .zero)
-    private let detail = UIImageView()
+    private let detail = PhotoPreview(frame: .zero)
     private let status = UILabel()
     private let tools = EditorToolbar(frame: .zero)
     private let openButton = UIButton(type: .system)
     private var seam = 0
     private var damaged = false
+    private var framing: PhotoFraming?
+    private weak var undoButton: UIButton?
     private var samples: [CGImage] = []
     private var loading: Task<Void, Never>?
 
@@ -26,6 +28,7 @@ public final class InspectorDemoViewController: UIViewController {
         }
         let scroll = UIScrollView()
         scroll.contentInsetAdjustmentBehavior = .never
+        scroll.panGestureRecognizer.require(toFail: overview.pan)
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 14
@@ -47,15 +50,14 @@ public final class InspectorDemoViewController: UIViewController {
         status.adjustsFontForContentSizeCategory = true
         status.text = "Loading calibration images…"
         status.accessibilityIdentifier = "inspector.status"
-        for picture in [overview, detail] {
-            picture.contentMode = .scaleAspectFit
-            picture.backgroundColor = .secondarySystemBackground
-            picture.clipsToBounds = true
-            picture.layer.cornerRadius = 10
-            picture.layer.magnificationFilter = .nearest
-        }
+        detail.isAccessibilityElement = true
+        detail.accessibilityIdentifier = "inspector.detail"
         overview.onSelect = { [weak self] index in self?.select(index) }
-        let hint = label("Tap below either triangle to inspect that seam. Add a 1 px stripe to slide 1 and compare both seams.", .body)
+        overview.onGesture = { [weak self] gesture in
+            self?.framing?.handle(gesture)
+            self?.render()
+        }
+        let hint = label("Pinch the panorama to zoom, then drag to reframe. Tap below a triangle to inspect the cut. Reset restores the original tiles.", .body)
         hint.textColor = .secondaryLabel
         for item in [heading, caption, overview, status, detail, hint] as [UIView] {
             stack.addArrangedSubview(item)
@@ -90,7 +92,15 @@ public final class InspectorDemoViewController: UIViewController {
         tools.onClose = { [weak self] in self?.showTools(false) }
         tools.addTool("Seam 1", id: "seam.first") { [weak self] in self?.select(0) }
         tools.addTool("Seam 2", id: "seam.second") { [weak self] in self?.select(1) }
-        tools.addTool("Reset", id: "seam.reset") { [weak self] in self?.setFault(false) }
+        tools.addTool("Reset", id: "seam.reset") { [weak self] in
+            self?.framing?.reset()
+            self?.setFault(false)
+        }
+        undoButton = tools.addTool("Undo crop", id: "photo.undo") { [weak self] in
+            self?.framing?.undo()
+            self?.render()
+        }
+        undoButton?.isEnabled = false
         tools.addTool("Add 1 px stripe", id: "seam.fault") { [weak self] in self?.setFault(true) }
         openButton.setTitle("Open tools", for: .normal)
         openButton.accessibilityIdentifier = "editor.open"
@@ -103,12 +113,21 @@ public final class InspectorDemoViewController: UIViewController {
                     try [Calibration.join(Calibration.correct), Calibration.join(Calibration.damaged)]
                 }.value
                 guard let self, !Task.isCancelled else { return }
+                let source = CGSize(width: result[0].width, height: result[0].height)
+                guard let fill = PhotoTransform(filling: source) else { throw Fixtures.Failure.unexpectedDimensions }
+                self.framing = PhotoFraming(fill: fill)
                 self.samples = result
                 self.render()
             } catch {
                 self?.status.text = "Could not read the sample PNGs. Check the package resources."
             }
         }
+    }
+
+    public override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        framing?.handle(.cancel)
+        render()
+        super.viewWillTransition(to: size, with: coordinator)
     }
 
     private var dockHeight: NSLayoutConstraint?
@@ -157,19 +176,23 @@ public final class InspectorDemoViewController: UIViewController {
     }
 
     private func render() {
-        guard samples.count == 2 else { return }
+        guard samples.count == 2, let framing else { return }
         let image = samples[damaged ? 1 : 0]
         let cut = Carousel.seams[seam]
         let area = CGRect(x: cut - 48, y: 716, width: 96, height: 48)
-        guard let crop = image.cropping(to: area) else { return }
-        overview.display(UIImage(cgImage: image), selectedIndex: seam)
-        detail.image = UIImage(cgImage: crop)
-        let mode = damaged ? "Stripe at x = 1079" : "Original tiles"
-        status.text = "Seam \(seam + 1)  ·  x = \(cut)\n\(mode)"
-        detail.isAccessibilityElement = true
-        detail.accessibilityLabel = damaged && seam == 0
-            ? "A white stripe, one pixel wide, appears just left of the cut."
-            : "The central green curve crosses this cut without a stripe."
+        overview.display(image, photo: framing.photo, selectedIndex: seam)
+        detail.display(image, photo: framing.photo, documentRect: area)
+        undoButton?.isEnabled = framing.canUndo
+        let mode = damaged ? "Source stripe at x = 1079" : "Original tiles"
+        let text = "Seam \(seam + 1)  ·  x = \(cut)\n\(mode)"
+        if status.text != text { status.text = text }
+        if framing.photo.scale == 1 {
+            detail.accessibilityLabel = damaged && seam == 0
+                ? "A white stripe, one pixel wide, appears just left of the cut."
+                : "The central green curve crosses this cut without a stripe."
+        } else {
+            detail.accessibilityLabel = "Magnified crop centered on seam \(seam + 1)"
+        }
     }
 }
 #endif

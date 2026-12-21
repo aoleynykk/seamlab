@@ -17,7 +17,7 @@
     h1 { font-size: clamp(36px,6.2vw,65px); margin: 38px 0 8px }
     main>p,footer { color: #415965 }
     main>p { margin: 0 0 26px }
-    section { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,330px),1fr)); gap: 18px }
+    section { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,290px),1fr)); gap: 18px }
     section a { display: flex; flex-direction: column; background: white; border: 1px solid #d2dbd7; color: inherit; text-decoration: none; border-radius: 19px; overflow: hidden }
     section a:hover,section a:focus-visible { outline: 3px solid #167166; outline-offset: 2px }
     article { display: flex; flex-direction: column; padding: 22px; flex: 1 }
@@ -69,6 +69,22 @@
           <h2>Hit testing</h2>
           <p>Tap at 138 pt and 139 pt. One point changes the result. Switch to 2× and see how the 12 pt touch radius stays the same.</p>
           <strong>Try a tap →</strong>
+        </article>
+      </a>
+      <a href="SeamLab-Pinch.html">
+        <svg viewBox="0 0 420 154" aria-hidden="true">
+          <path d="M140 12V142 M280 12V142" stroke="#9aacb3" stroke-dasharray="4 4"/>
+          <path d="M123 110L248 56" stroke="#dcf277" stroke-width="2" stroke-dasharray="5 5"/>
+          <circle cx="123" cy="110" r="12" fill="none" stroke="white"/>
+          <circle cx="248" cy="56" r="22" fill="none" stroke="#ff9277" stroke-width="4"/>
+          <circle cx="248" cy="56" r="9" fill="#dcf277"/>
+          <text x="80" y="91">1×</text><text x="322" y="60">1.25×</text>
+        </svg>
+        <article>
+          <small>03 / Framing</small>
+          <h2>Pinch and Fill</h2>
+          <p>Move a detail away from the cut as you zoom. See where the photo has to stop to keep the canvas covered.</p>
+          <strong>Move the pinch center →</strong>
         </article>
       </a>
     </section>

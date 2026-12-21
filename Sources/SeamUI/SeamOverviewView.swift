@@ -31,39 +31,82 @@ struct OverviewLayout {
         else { return nil }
         return Carousel.seams.firstIndex(of: cut)
     }
+
+    func documentTranslation(_ delta: CGPoint) -> CGPoint {
+        CGPoint(x: delta.x * CGFloat(Carousel.width) / imageRect.width,
+                y: delta.y * CGFloat(Carousel.height) / imageRect.height)
+    }
+
+    func documentPoint(_ point: CGPoint) -> CGPoint {
+        documentTranslation(CGPoint(x: point.x - imageRect.minX, y: point.y - imageRect.minY))
+    }
 }
 
 @MainActor
-final class SeamOverviewView: UIImageView {
+final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
     var onSelect: ((Int) -> Void)?
+    var onGesture: ((PhotoGesture) -> Void)?
+    let pan = UIPanGestureRecognizer()
+    private let pinch = UIPinchGestureRecognizer()
     private var selectedIndex = 0
     private let markers = Carousel.seams.map { _ in CAShapeLayer() }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentMode = .scaleAspectFit
-        isUserInteractionEnabled = true
         isAccessibilityElement = true
         accessibilityIdentifier = "inspector.overview"
         accessibilityLabel = "Panorama seam"
         accessibilityTraits = [.image, .adjustable]
         for marker in markers { layer.addSublayer(marker) }
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+        pan.addTarget(self, action: #selector(panned(_:)))
+        pinch.addTarget(self, action: #selector(pinched(_:)))
+        for gesture in [tap, pan, pinch] as [UIGestureRecognizer] {
+            gesture.delegate = self
+            addGestureRecognizer(gesture)
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Use init(frame:)") }
 
-    func display(_ panorama: UIImage, selectedIndex: Int) {
-        image = panorama
-        self.selectedIndex = selectedIndex
-        accessibilityValue = "Seam \(selectedIndex + 1) of \(Carousel.seams.count)"
-        setNeedsLayout()
+    func display(_ panorama: CGImage, photo: PhotoTransform, selectedIndex: Int) {
+        let canvas = CGRect(x: 0, y: 0, width: Carousel.width, height: Carousel.height)
+        display(panorama, photo: photo, documentRect: canvas)
+        if self.selectedIndex != selectedIndex {
+            self.selectedIndex = selectedIndex
+            setNeedsLayout()
+        }
+        let zoom = String(format: "%.2f×", photo.scale)
+        let origin = String(format: "(%.0f, %.0f) px", photo.origin.x, photo.origin.y)
+        accessibilityValue = "Seam \(selectedIndex + 1) of \(Carousel.seams.count), \(zoom), origin \(origin)"
     }
 
-    private var geometry: OverviewLayout? {
-        guard let image else { return nil }
-        return OverviewLayout(bounds: bounds, imageSize: image.size)
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        geometry?.imageRect.contains(touch.location(in: self)) == true
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        (gestureRecognizer === pan && other === pinch) || (gestureRecognizer === pinch && other === pan)
+    }
+
+    @objc private func panned(_ gesture: UIPanGestureRecognizer) {
+        guard let geometry else {
+            onGesture?(.cancel)
+            return
+        }
+        onGesture?(.pan(gesture.state, translation: geometry.documentTranslation(gesture.translation(in: self))))
+    }
+
+    @objc private func pinched(_ gesture: UIPinchGestureRecognizer) {
+        guard let geometry else {
+            onGesture?(.cancel)
+            return
+        }
+        let center = gesture.numberOfTouches == 2 ? geometry.documentPoint(gesture.location(in: self)) : nil
+        onGesture?(.pinch(gesture.state, scale: gesture.scale, centroid: center,
+                          panTranslation: geometry.documentTranslation(pan.translation(in: self))))
     }
 
     @objc private func tapped(_ tap: UITapGestureRecognizer) {

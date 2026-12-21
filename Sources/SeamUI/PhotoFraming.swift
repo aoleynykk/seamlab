@@ -18,27 +18,79 @@ struct PhotoFraming {
     private var start: PhotoTransform?
     private var panOrigin: CGPoint?
     private var pinch: PhotoTransform.Pinch?
+    private(set) var marks: [CGRect] = [] // Upright source pixels.
+    private(set) var preview: PhotoTransform?
+    private(set) var ignored = false
 
     init(fill: PhotoTransform) {
         photo = fill
         self.fill = fill
     }
 
-    var canUndo: Bool { previous != nil && start == nil }
+    var canUndo: Bool { previous != nil && start == nil && preview == nil }
+
+    var protection: SeamProtection? {
+        guard !marks.isEmpty, !ignored, start == nil else { return nil }
+        return SeamProtection.evaluate(photo: photo, sourceRegions: marks)
+    }
+
+    mutating func toggleMark(at point: CGPoint) {
+        guard start == nil, preview == nil else { return }
+        ignored = false
+        let sourcePoint = photo.sourcePoint(forDocumentPoint: point)
+        if let index = marks.lastIndex(where: { $0.contains(sourcePoint) }) {
+            marks.remove(at: index)
+            return
+        }
+        // Keep a new square inside the document even when pressed near a corner.
+        let side: CGFloat = 180
+        let origin = CGPoint(x: min(max(0, point.x - side / 2), CGFloat(Carousel.width) - side),
+                             y: min(max(0, point.y - side / 2), CGFloat(Carousel.height) - side))
+        marks.append(CGRect(origin: photo.sourcePoint(forDocumentPoint: origin),
+                            size: CGSize(width: side / photo.scale, height: side / photo.scale)))
+    }
+
+    mutating func clearMarks() {
+        marks.removeAll()
+        ignored = false
+        preview = nil
+    }
+
+    mutating func previewShift() {
+        guard case let .shift(dx) = protection else { return }
+        let origin = CGPoint(x: photo.origin.x + CGFloat(dx), y: photo.origin.y)
+        preview = PhotoTransform(sourceSize: photo.sourceSize, scale: photo.scale, origin: origin)
+    }
+
+    mutating func applyShift() {
+        guard let preview else { return }
+        previous = photo
+        photo = preview
+        self.preview = nil
+    }
+
+    mutating func ignoreShift() {
+        preview = nil
+        ignored = true
+    }
 
     mutating func undo() {
         guard canUndo, let previous else { return }
         photo = previous
         self.previous = nil
+        ignored = false
     }
 
     mutating func reset() {
+        preview = nil
+        ignored = false
         handle(.cancel)
         if photo != fill { previous = photo }
         photo = fill
     }
 
     mutating func handle(_ gesture: PhotoGesture) {
+        guard preview == nil else { return }
         switch gesture {
         case .cancel, .pan(.cancelled, _), .pan(.failed, _),
              .pinch(.cancelled, _, _, _), .pinch(.failed, _, _, _):
@@ -81,7 +133,10 @@ struct PhotoFraming {
         }
 
         if panOrigin == nil, pinch == nil, let start {
-            if photo != start { previous = start }
+            if photo != start {
+                previous = start
+                ignored = false
+            }
             self.start = nil
         }
     }

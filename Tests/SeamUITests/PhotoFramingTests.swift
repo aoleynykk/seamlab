@@ -16,6 +16,56 @@ final class PhotoFramingTests: XCTestCase {
         return edit
     }
 
+    func test_protectionPreviewIsNonDestructiveAndUndoRestoresTheExactCrop() throws {
+        var edit = try zoomed()
+        let original = edit.photo
+        let point = CGPoint(x: 1080, y: 675)
+        edit.toggleMark(at: point)
+        let mark = try XCTUnwrap(edit.marks.first)
+        XCTAssertEqual(edit.protection, .shift(-102))
+        edit.previewShift()
+        let preview = try XCTUnwrap(edit.preview)
+        XCTAssertEqual(edit.photo, original)
+        XCTAssertEqual(preview.documentRect(forSourceRect: mark).maxX, 1068)
+        XCTAssertEqual(preview.origin.y, original.origin.y)
+        XCTAssertFalse(edit.canUndo)
+        edit.applyShift()
+        XCTAssertNil(edit.preview)
+        XCTAssertEqual(edit.photo, preview)
+        XCTAssertEqual(edit.protection, .clear)
+        edit.undo()
+        XCTAssertEqual(edit.photo, original)
+        XCTAssertEqual(edit.marks, [mark])
+        edit.toggleMark(at: point)
+        XCTAssertTrue(edit.marks.isEmpty)
+    }
+
+    func test_ignorePreservesPreviousEditAndMarksFollowTheSource() throws {
+        var edit = try zoomed()
+        let original = edit.photo
+        edit.toggleMark(at: CGPoint(x: 2160, y: 675))
+        edit.previewShift()
+        edit.ignoreShift()
+        XCTAssertEqual(edit.photo, original)
+        XCTAssertNil(edit.preview)
+        XCTAssertNil(edit.protection)
+        edit.undo()
+        let mark = try XCTUnwrap(edit.marks.first)
+        XCTAssertEqual(edit.photo.documentRect(forSourceRect: mark).midX, 1890)
+        XCTAssertEqual(edit.protection, .clear)
+        edit.clearMarks()
+        XCTAssertNil(edit.protection)
+    }
+
+    func test_markAtFillCannotOfferAnUncoveredShift() throws {
+        var edit = PhotoFraming(fill: try XCTUnwrap(PhotoTransform(filling: size)))
+        edit.toggleMark(at: CGPoint(x: 1080, y: 675))
+        XCTAssertEqual(edit.protection, .blocked)
+        edit.previewShift()
+        XCTAssertNil(edit.preview)
+        XCTAssertFalse(edit.canUndo)
+    }
+
     func test_panUsesTotalTranslationAndRespectsFillAtBothExtremes() throws {
         var edit = try zoomed()
         edit.handle(.pan(.began, translation: CGPoint(x: 50, y: 0)))

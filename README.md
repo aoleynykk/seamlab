@@ -27,6 +27,14 @@ Select the SeamLabDemo scheme and an iPhone simulator. Press Command-R to run. I
 2. Drag the photo with one finger. The triangular markers stay on the document cuts. The detail view follows the same crop. Tap the other cut to check it without changing the framing.
 3. Pinch inward or drag toward a corner. Fill stops each edge at the canvas boundary. **Undo crop** restores the previous framing in one step, including a continuous drag and pinch. **Reset** returns to the original framing and removes the test stripe.
 
+### Protect a detail across both cuts
+
+1. Touch and hold the panorama under a triangle. At 1× the photo has no spare width. The editor reports **No safe shift** and leaves the image in place.
+2. Tap **Clear**, pinch outward, then hold under the triangle again. Each press marks a 180 × 180 document-pixel square at the current scale. The mark stays attached to the source as you reframe. Hold inside a mark to remove it.
+3. Tap **Preview** to compare the suggested placement at either cut. **Ignore** keeps the original split until you change the framing or marks. **Apply** commits the shift and **Undo** restores the previous crop. **Clear** removes all marks.
+
+The editor checks every mark against both cuts, with 12 px of clearance. It offers only whole-pixel horizontal moves that preserve Fill and keep each marked region fully visible. If a manual crop hides a mark, reframe or clear the marks first. Try the [two-region example](Docs/Demos/SeamLab-Discovery.html#lab) offline.
+
 ### Check the synthetic stripe
 
 1. Tap **Reset** to start at 1×. Tap below the second triangle on the panorama to inspect **Seam 2**. Tap between the triangles and check that the selection stays on Seam 2. Return to **Seam 1**, scroll the bottom action strip to the end and tap **Add 1 px stripe**.
@@ -41,7 +49,7 @@ The demo reads the bundled synthetic PNG files. The detail panel covers 96 × 48
 | --- | --- |
 | Terminal, swift test | Pure Swift tests. On macOS this also runs the Core Graphics PNG checks. UIKit code is conditional. |
 | Package.swift opened in Xcode, SeamLab-Package scheme on iPhone Simulator | Core tests, aspect-fit hit testing, gesture transitions and cancellation, preview geometry and toolbar layout at three widths in both layout directions. |
-| Demo/SeamLabDemo.xcodeproj, SeamLabDemo scheme, Command-U | XCUITests cover pinch, drag, undo, reset, seam selection and closing the panel after scrolling. |
+| Demo/SeamLabDemo.xcodeproj, SeamLabDemo scheme, Command-U | XCUITests cover pinch, drag, manual marks, preview, ignore, apply, undo, reset, seam selection and closing the panel after scrolling. |
 
 A successful geometry test does not prove that a touch will survive gesture arbitration. Keep the UI test and also exercise the controls while the strip is decelerating on hardware. Record results in EVIDENCE.md.
 
@@ -49,7 +57,7 @@ A successful geometry test does not prove that a touch will survive gesture arbi
 
 - `Sources/SeamCore/PhotoTransform.swift` maps oriented source pixels to document pixels and enforces Fill. `PhotoFraming` in SeamUI treats overlapping gestures as a single edit. The pinch center controls translation while both recognizers are active. Cancellation restores the framing from before the first gesture.
 - `PhotoPreview` samples the same image and transform in two fixed document windows using Core Animation. Gesture updates change the sampled rectangles without cropping a new bitmap.
-- Sources/SeamCore/Carousel.swift defines half-open pixel columns, conflicts, and a deterministic horizontal shift. All coordinates are in the document. Candidate shifts come from the ends of each allowed interval. A nonzero solution closest to zero must touch a bound. Checking every candidate against every protected box is quadratic in the number of box/seam pairs, appropriate for a small set of boxes. Detection and app integration are separate work.
+- `SeamProtection` projects source marks into the document and calls `SeamScene` in `Sources/SeamCore/Carousel.swift`. The solver checks the ends of each allowed interval against every protected box. This is quadratic in the number of box/seam pairs, appropriate for a small set of manual marks. The editor requests suggestions after a gesture ends.
 - Samples/Calibration.swift assembles ordered, upright, opaque PNG fixtures into an sRGB bitmap for calibration. It deliberately allocates a full reference surface. A production exporter will draw one tile at a time.
 - Sources/SeamUI/EditorToolbar.swift keeps the scrolling strip and close button in separate layout regions. InspectorDemoViewController.swift loads the two fixture sets off the main actor and selects a seam for inspection.
 - Samples/Fixtures/README.md describes the reference data and their limits. The synthetic fault is a test condition.

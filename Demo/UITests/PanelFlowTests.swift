@@ -2,6 +2,42 @@ import CoreGraphics
 import XCTest
 
 final class PanelFlowTests: XCTestCase {
+    func testProtectDetailPreviewIgnoreApplyAndUndo() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let overview = app.descendants(matching: .any)["inspector.overview"]
+        let advice = app.staticTexts["protection.status"]
+        let status = app.staticTexts["inspector.status"]
+        let ready = expectation(for: NSPredicate(format: "label CONTAINS %@", "Original tiles"),
+                                evaluatedWith: status)
+        wait(for: [ready], timeout: 10)
+        let cut = overview.coordinate(withNormalizedOffset: CGVector(dx: 1.0 / 3, dy: 0.5))
+        cut.press(forDuration: 0.7)
+        XCTAssertTrue(advice.label.contains("No safe shift"))
+        XCTAssertFalse(app.buttons["Preview"].exists)
+        app.buttons["Clear"].tap()
+
+        overview.pinch(withScale: 2, velocity: 1.5)
+        let original = try XCTUnwrap(overview.value as? String)
+        cut.press(forDuration: 0.7)
+        app.buttons["Preview"].tap()
+        let preview = try XCTUnwrap(overview.value as? String)
+        XCTAssertNotEqual(preview, original)
+        app.buttons["Ignore"].tap()
+        XCTAssertEqual(overview.value as? String, original)
+        XCTAssertFalse(app.buttons["Preview"].exists)
+        app.buttons["Clear"].tap()
+
+        cut.press(forDuration: 0.7)
+        app.buttons["Preview"].tap()
+        app.buttons["Apply"].tap()
+        XCTAssertEqual(overview.value as? String, preview)
+        XCTAssertEqual(advice.label, "Both cuts clear")
+        app.buttons["Undo"].tap()
+        XCTAssertEqual(overview.value as? String, original)
+        XCTAssertTrue(app.buttons["Preview"].exists)
+    }
+
     func testPinchPanUndoAndResetKeepTheCutFixed() throws {
         let app = XCUIApplication()
         app.launch()

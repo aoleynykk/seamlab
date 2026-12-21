@@ -9,6 +9,10 @@ public final class InspectorDemoViewController: UIViewController {
     private let overview = SeamOverviewView(frame: .zero)
     private let detail = PhotoPreview(frame: .zero)
     private let status = UILabel()
+    private let protectionBar = UIStackView()
+    private let advice = UILabel()
+    private let primary = UIButton(configuration: .tinted())
+    private let secondary = UIButton(configuration: .plain())
     private let tools = EditorToolbar(frame: .zero)
     private let openButton = UIButton(type: .system)
     private var seam = 0
@@ -53,13 +57,18 @@ public final class InspectorDemoViewController: UIViewController {
         detail.isAccessibilityElement = true
         detail.accessibilityIdentifier = "inspector.detail"
         overview.onSelect = { [weak self] index in self?.select(index) }
+        overview.onMark = { [weak self] point in
+            self?.framing?.toggleMark(at: point)
+            self?.render()
+        }
         overview.onGesture = { [weak self] gesture in
             self?.framing?.handle(gesture)
             self?.render()
         }
-        let hint = label("Pinch the panorama to zoom, then drag to reframe. Tap below a triangle to inspect the cut. Reset restores the original tiles.", .body)
+        configureProtectionBar()
+        let hint = label("Pinch the panorama to zoom, then drag. Touch and hold a detail to protect it or remove its mark. Tap a triangle to inspect a cut.", .body)
         hint.textColor = .secondaryLabel
-        for item in [heading, caption, overview, status, detail, hint] as [UIView] {
+        for item in [heading, caption, overview, protectionBar, status, detail, hint] as [UIView] {
             stack.addArrangedSubview(item)
         }
         stack.setCustomSpacing(4, after: heading)
@@ -175,18 +184,89 @@ public final class InspectorDemoViewController: UIViewController {
         render()
     }
 
+    private func configureProtectionBar() {
+        protectionBar.isHidden = true
+        protectionBar.spacing = 4
+        protectionBar.alignment = .center
+        advice.accessibilityIdentifier = "protection.status"
+        advice.font = .preferredFont(forTextStyle: .subheadline)
+        advice.adjustsFontForContentSizeCategory = true
+        advice.numberOfLines = 0
+        protectionBar.addArrangedSubview(advice)
+        for button in [primary, secondary] {
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+            button.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+            protectionBar.addArrangedSubview(button)
+        }
+        primary.addAction(UIAction { [weak self] _ in
+            guard let self, let framing else { return }
+            if framing.preview != nil {
+                self.framing?.applyShift()
+            } else if framing.protection == .clear {
+                self.framing?.undo()
+            } else {
+                self.framing?.previewShift()
+            }
+            render()
+        }, for: .touchUpInside)
+        secondary.addAction(UIAction { [weak self] _ in
+            guard let self else { return }
+            if case .shift = framing?.protection {
+                framing?.ignoreShift()
+            } else {
+                framing?.clearMarks()
+            }
+            render()
+        }, for: .touchUpInside)
+    }
+
+    private func updateProtectionBar(_ framing: PhotoFraming) {
+        protectionBar.isHidden = framing.marks.isEmpty
+        guard !framing.marks.isEmpty else { return }
+        let action: String?
+        let alternative: String
+        switch framing.protection {
+        case let .shift(dx):
+            let direction = dx < 0 ? "left" : "right"
+            advice.text = "\(framing.preview == nil ? "Shift" : "Preview") \(abs(dx)) px \(direction)"
+            action = framing.preview == nil ? "Preview" : "Apply"
+            alternative = "Ignore"
+        case .clear:
+            advice.text = "Both cuts clear"
+            action = framing.canUndo ? "Undo" : nil
+            alternative = "Clear"
+        case .blocked:
+            advice.text = "No safe shift. Try zooming in."
+            action = nil
+            alternative = "Clear"
+        case .cropped:
+            advice.text = "A mark is cropped. Reframe first."
+            action = nil
+            alternative = "Clear"
+        case nil:
+            advice.text = framing.ignored ? "Split kept" : "Reframing…"
+            action = nil
+            alternative = "Clear"
+        }
+        primary.isHidden = action == nil
+        primary.configuration?.title = action
+        secondary.configuration?.title = alternative
+    }
+
     private func render() {
         guard samples.count == 2, let framing else { return }
         let image = samples[damaged ? 1 : 0]
         let cut = Carousel.seams[seam]
         let area = CGRect(x: cut - 48, y: 716, width: 96, height: 48)
-        overview.display(image, photo: framing.photo, selectedIndex: seam)
-        detail.display(image, photo: framing.photo, documentRect: area)
+        let photo = framing.preview ?? framing.photo
+        overview.display(image, photo: photo, selectedIndex: seam, marks: framing.marks)
+        detail.display(image, photo: photo, documentRect: area)
+        updateProtectionBar(framing)
         undoButton?.isEnabled = framing.canUndo
         let mode = damaged ? "Source stripe at x = 1079" : "Original tiles"
         let text = "Seam \(seam + 1)  ·  x = \(cut)\n\(mode)"
         if status.text != text { status.text = text }
-        if framing.photo.scale == 1 {
+        if photo.scale == 1 {
             detail.accessibilityLabel = damaged && seam == 0
                 ? "A white stripe, one pixel wide, appears just left of the cut."
                 : "The central green curve crosses this cut without a stripe."

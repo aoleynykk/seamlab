@@ -45,11 +45,15 @@ struct OverviewLayout {
 @MainActor
 final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
     var onSelect: ((Int) -> Void)?
+    var onMark: ((CGPoint) -> Void)?
     var onGesture: ((PhotoGesture) -> Void)?
     let pan = UIPanGestureRecognizer()
     private let pinch = UIPinchGestureRecognizer()
     private var selectedIndex = 0
     private let markers = Carousel.seams.map { _ in CAShapeLayer() }
+    private let cuts = CAShapeLayer()
+    private let outlines = CAShapeLayer()
+    private var boxes: [CGRect] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -57,11 +61,24 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
         accessibilityIdentifier = "inspector.overview"
         accessibilityLabel = "Panorama seam"
         accessibilityTraits = [.image, .adjustable]
+        cuts.strokeColor = UIColor.white.cgColor
+        cuts.lineDashPattern = [4, 3]
+        outlines.fillColor = UIColor.systemYellow.withAlphaComponent(0.3).cgColor
+        outlines.strokeColor = UIColor.systemYellow.cgColor
+        outlines.lineWidth = 2
+        for guide in [cuts, outlines] {
+            guide.shadowColor = UIColor.black.cgColor
+            guide.shadowOpacity = 0.8
+            guide.shadowRadius = 1
+            guide.shadowOffset = .zero
+            layer.addSublayer(guide)
+        }
         for marker in markers { layer.addSublayer(marker) }
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
+        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
         pan.addTarget(self, action: #selector(panned(_:)))
         pinch.addTarget(self, action: #selector(pinched(_:)))
-        for gesture in [tap, pan, pinch] as [UIGestureRecognizer] {
+        for gesture in [tap, hold, pan, pinch] as [UIGestureRecognizer] {
             gesture.delegate = self
             addGestureRecognizer(gesture)
         }
@@ -70,10 +87,12 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Use init(frame:)") }
 
-    func display(_ panorama: CGImage, photo: PhotoTransform, selectedIndex: Int) {
+    func display(_ panorama: CGImage, photo: PhotoTransform, selectedIndex: Int, marks: [CGRect] = []) {
         let canvas = CGRect(x: 0, y: 0, width: Carousel.width, height: Carousel.height)
         display(panorama, photo: photo, documentRect: canvas)
-        if self.selectedIndex != selectedIndex {
+        let boxes = marks.map { photo.documentRect(forSourceRect: $0) }
+        if self.selectedIndex != selectedIndex || self.boxes != boxes {
+            self.boxes = boxes
             self.selectedIndex = selectedIndex
             setNeedsLayout()
         }
@@ -114,6 +133,11 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
         onSelect?(index)
     }
 
+    @objc private func held(_ hold: UILongPressGestureRecognizer) {
+        guard hold.state == .began, let geometry else { return }
+        onMark?(geometry.documentPoint(hold.location(in: self)))
+    }
+
     override func accessibilityIncrement() {
         if selectedIndex + 1 < markers.count { onSelect?(selectedIndex + 1) }
     }
@@ -126,6 +150,8 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
         super.layoutSubviews()
         guard let geometry else {
             for marker in markers { marker.isHidden = true }
+            cuts.path = nil
+            outlines.path = nil
             return
         }
         CATransaction.begin()
@@ -133,8 +159,22 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
         defer { CATransaction.commit() }
         let ink = UIColor(red: 0.09, green: 0.17, blue: 0.24, alpha: 1)
         let lime = UIColor(red: 0.86, green: 0.95, blue: 0.47, alpha: 1)
+        let guides = UIBezierPath()
+        let regions = UIBezierPath()
+        let rect = geometry.imageRect
+        let scale = rect.width / CGFloat(Carousel.width)
+        for box in boxes {
+            let frame = CGRect(x: rect.minX + box.minX * scale, y: rect.minY + box.minY * scale,
+                               width: box.width * scale, height: box.height * scale)
+            regions.append(UIBezierPath(roundedRect: frame, cornerRadius: 3))
+        }
+        outlines.path = regions.cgPath
         for (i, marker) in markers.enumerated() {
             let x = geometry.transform.viewX(forDocumentX: Double(Carousel.seams[i]))
+            if !boxes.isEmpty {
+                guides.move(to: CGPoint(x: x, y: rect.minY))
+                guides.addLine(to: CGPoint(x: x, y: rect.maxY))
+            }
             let selected = i == selectedIndex
             let radius: CGFloat = selected ? 9 : 6
             let path = UIBezierPath()
@@ -151,6 +191,7 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
             marker.lineWidth = selected ? 2 : 1
             marker.lineJoin = .round
         }
+        cuts.path = guides.cgPath
     }
 }
 #endif

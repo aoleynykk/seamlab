@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeamLab · Seam hit testing</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f2e9;color:#172b3c;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}main{width:min(800px,100%);padding:24px 20px 40px;margin:auto}header,.row,.meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding-bottom:12px;border-bottom:1px solid #b3bcb7;font-weight:800;letter-spacing:.09em;font-size:13px}header b:before{content:"";display:inline-block;vertical-align:middle;width:12px;height:16px;border-inline:6px solid #172b3c;background:#dcf277;margin-right:8px}h1{font-weight:750;letter-spacing:-.04em;line-height:1.12;font-size:clamp(28px,5.4vw,44px);margin:22px 0 8px}p{margin:0 0 16px}.row{margin:14px 0 8px}button,input{font:inherit;cursor:pointer;accent-color:#172b3c}button{border-radius:12px;background:transparent;min-height:44px;padding:6px 16px;border:1px solid #9fa9a9;color:inherit;font-weight:650}button[aria-pressed=true]{color:#fff;background:#172b3c;border-color:#172b3c}button:focus-visible,input:focus-visible{outline:3px solid #c04d28;outline-offset:3px}
+#viewport{cursor:crosshair;display:block;width:100%;background:#243c4d;border-radius:14px;touch-action:pan-y;user-select:none}
+.meta{margin:10px 0;font:14px/1.4 ui-monospace,monospace;color:#395467}output,code{font:600 16px ui-monospace,monospace}input{width:100%;margin:0;height:32px}.chip{display:inline-flex;gap:6px;flex-wrap:wrap}.chip button{font-size:15px;padding:6px 13px}
+#summary{background:#172b3c;border-radius:16px;padding:15px 19px;color:#f5f7f4;margin-top:16px}#summary h2{font-size:19px;font-weight:550;margin:0 0 6px;color:#dcf277}#summary.miss h2{color:#ffad94}#summary p{margin:0;font-size:15px}aside{margin-top:14px;font-size:15px}summary{cursor:pointer;font-weight:bold}details p{margin-top:7px;font-size:15px}svg text{font:600 7px ui-monospace,monospace;fill:white;text-anchor:middle}#tag{fill:#ffad94}
+@media(max-width:520px){main{padding:14px 12px 32px}body{font-size:15px}.meta{font-size:12px}.chip button{padding-inline:10px;font-size:14px}#summary h2{font-size:17px}#summary p{font-size:14px}.chip{gap:5px}#summary{padding:14px}}
+</style>
+<main>
+<header><a href="index.html" style="color:inherit;text-decoration:none" aria-label="All SeamLab demos"><b>SEAMLAB</b></a><span>SL-01 &nbsp; / &nbsp; HIT TESTING</span></header>
+<h1>Which seam will a tap select?</h1>
+<p>Tap the panorama or drag the slider. Green bands extend 12 pt on either side of each seam. The coral line marks your tap.</p>
+<div class="row"><b>Viewport zoom</b><div class="chip"><button id="z1" aria-pressed="true">1×</button><button id="z2" aria-pressed="false">2×</button></div></div>
+<svg id="viewport" viewBox="0 0 360 171" role="img" aria-label="Panorama with two seam targets. Use the slider below for keyboard input.">
+<svg y="16" x="0" width="360" height="135" overflow="hidden">
+<image id="photo" href="../../Samples/Fixtures/panorama.png" width="324" height="135" preserveAspectRatio="none"/>
+<g id="zones"></g>
+<line id="cursor" stroke="#ed482f" stroke-width="1.5" y1="0" y2="135"/>
+<circle id="tap" r="3.5" cy="67.5" fill="#ed482f" stroke="white" stroke-width="1.2"/>
+</svg><g id="tags"></g><text id="tag" y="164"></text>
+</svg>
+<div class="meta"><span id="scale"></span><span id="offset"></span></div>
+<div class="row"><label for="x"><b>Tap position</b></label><output id="val" for="x"></output></div>
+<input id="x" type="range" min="0" max="360" value="138" step="1">
+<div class="row"><span>Try a tap</span><div class="chip" id="presets"></div></div>
+<section id="summary" aria-live="polite"><h2 id="title"></h2><p id="reason"></p></section>
+<aside><details><summary>Check the math</summary>
+<p>Project each seam with <code>x × scale + offsetX</code>. At 1×, the first seam is at 1080 × 0.1 + 18 = 126 pt. A tap at 138 pt lands 12 pt away. A tap at 139 pt misses by one point.</p>
+<p>At 2×, the first seam moves to 72 pt. The same 12 pt tolerance now covers 60 document pixels on either side, down from 120 px at 1×.</p>
+<p>This example models a 360 pt viewport. The iOS app reads touch coordinates in the local space of the panorama view.</p>
+</details></aside>
+</main>
+<script>
+const el=id=>document.getElementById(id), x=el('x'), title=el('title')
+let zoom=1
+function set(id,attrs){for(const key in attrs)el(id).setAttribute(key,attrs[key])}
+function nearest(px,scale,offset,tol){
+ if(!Number.isFinite(px)||!Number.isFinite(tol)||tol<0)return null
+ let chosen=null,best=Infinity
+ for(const cut of [1080,2160]){
+   const d=Math.abs(cut*scale+offset-px)
+   if(d<=tol&&d<best){chosen=cut;best=d}
+ }
+ return chosen
+}
+function render(){
+ const scale=zoom/10,width=324*zoom,offset=(360-width)/2,px=Number(x.value),a=1080*scale+offset,b=2160*scale+offset
+ const inImage=px>=offset && px<offset+width
+ const hit=inImage ? nearest(px,scale,offset,12) : null
+ const gap=Math.min(Math.abs(a-px),Math.abs(b-px)),cut=px<=(a+b)/2?a:b
+ el('scale').textContent='scale = '+scale+' pt/px'
+ el('offset').textContent='offsetX = '+offset+' pt'
+ set('photo',{x:offset,y:(135-135*zoom)/2,width,height:135*zoom})
+ el('zones').innerHTML=[a,b].map(q=>'<g transform="translate('+q+' 0)"><rect x="-12" width="24" height="135" fill="#a6df45" fill-opacity=".29" stroke="#67960d" stroke-width=".65"/><path d="M 0 0 V 135" stroke="#172b3c" stroke-width="1.8"/><path d="M 0 0 V 135" stroke="#dcf277" stroke-width=".85" stroke-dasharray="3,2"/></g>').join('')
+ el('tags').innerHTML=[a,b].map(q=>'<text y="11" x="'+q+'">'+q+' pt</text>').join('')
+ set('cursor',{x1:px,x2:px});set('tap',{cx:px});set('tag',{x:Math.max(16,Math.min(344,px))})
+ el('tag').textContent=el('val').textContent=px+' pt'
+ el('summary').classList.toggle('miss',hit===null)
+ title.textContent=hit===null?'No hit · selection unchanged':'Seam '+(hit===1080?1:2)+' · document x = '+hit+' px'
+ el('reason').textContent=!inImage?'The tap is in the margin, outside the photo.':'Distance to the nearest seam is |'+px+' − '+cut+'| = '+gap+' pt. '+(hit===null?'This exceeds the 12 pt tolerance.':gap===12?'The 12 pt boundary counts as a hit.':'This is within the 12 pt tolerance.')
+ for(const btn of document.querySelectorAll('#presets button'))btn.setAttribute('aria-pressed',String(Number(btn.dataset.point)===px))
+}
+function changeZoom(z){
+ zoom=z
+ el('z1').setAttribute('aria-pressed',String(z===1));el('z2').setAttribute('aria-pressed',String(z===2))
+ const a=180-54*z,b=180+54*z
+ el('presets').replaceChildren()
+ for(const value of [a+12,a+13,b]){
+   const btn=document.createElement('button');btn.textContent=value+' pt';btn.dataset.point=value
+   btn.onclick=()=>{x.value=value;render()};el('presets').append(btn)
+ }
+ render()
+}
+el('viewport').onclick=e=>{
+ const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(el('viewport').getScreenCTM().inverse())
+ if(point.y<16 || point.y>=151)return
+ x.value=Math.round(point.x)
+ render()
+}
+x.oninput=render;el('z1').onclick=()=>changeZoom(1);el('z2').onclick=()=>changeZoom(2);changeZoom(1)
+</script></html>

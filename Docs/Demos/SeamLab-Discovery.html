@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeamLab · Where two slides meet</title>
+<style>
+:root{--ink:#172c3b;--muted:#4f6572;--paper:#f8f8f4;--line:#c9d3d3;--link:#125f67;--mint:#d7f477;--deep:#112a3a;--warm:#ff9277;--cyan:#70d5e6}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}main{margin:auto;max-width:1050px;padding:30px 48px 45px}
+header,footer,.flex{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}header{padding-bottom:20px;border-bottom:2px solid var(--ink)}
+.logo{font-size:21px;font-weight:800;letter-spacing:-1px;display:flex;gap:10px;align-items:center}.logo:before{content:"";display:inline-block;width:24px;height:24px;background:linear-gradient(90deg,var(--ink) 40%,transparent 40%,transparent 60%,var(--ink) 60%)}
+.kicker,.tag,.date,.meta{font:600 12px/1.5 ui-monospace,"SFMono-Regular",Consolas,monospace;text-transform:uppercase;letter-spacing:1.15px}.kicker,.date{color:var(--muted)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(39px,6.5vw,74px);letter-spacing:-.052em;line-height:1.02;max-width:870px;margin:16px 0 22px}h2{font-size:clamp(27px,4vw,39px);line-height:1.12;letter-spacing:-.036em;margin:9px 0 22px}h3{font-size:20px;line-height:1.25;margin-bottom:8px;letter-spacing:-.02em}p+p{margin-top:10px}
+section{padding:35px 0;border-bottom:1px solid var(--line)}.hero{padding:42px 0 32px}.lead{max-width:770px;line-height:1.45;font-size:clamp(18px,2vw,21px)}
+a{color:var(--link);text-underline-offset:.18em;text-decoration-thickness:1px}a:hover{color:#993a25}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #df8c25;outline-offset:4px}strong{font-weight:700}
+.hint,footer{font-size:14px;color:var(--muted)}.hint{margin-top:14px;max-width:830px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 35px}
+.grid article{border-top:2px solid var(--ink);padding-top:14px}.tag{display:inline-block;background:#e2edee;padding:3px 7px;border-radius:3px;margin:0 0 10px}.lime{background:var(--mint)}
+.row{display:grid;grid-template-columns:155px 1fr 1fr;gap:22px;border-top:1px solid var(--line);padding:14px 0;font-size:16px}.row .tag{align-self:start;justify-self:start;margin:1px 0;font-size:12px;letter-spacing:.2px}.row p+p{margin-top:0}.row .sub{color:var(--muted)}.row.names{border:0;padding:0 0 9px}.row.names span{font-weight:600;font-size:14px}
+.lab{margin:24px 0 0;padding:26px;background:var(--deep);color:white;border-radius:14px}.lab .hint,.lab .meta{color:#c3d6dc}.lab .meta{font-size:11px;letter-spacing:.5px}
+.controls{display:flex;gap:8px;flex-wrap:wrap}button{appearance:none;font:inherit;font-size:15px;color:white;background:transparent;border-radius:7px;border:1px solid #66818e;cursor:pointer;padding:9px 14px;font-weight:600}button:hover{background:#294758}button[aria-pressed=true],button.primary{background:var(--mint);color:var(--deep);border-color:var(--mint)}button:disabled{opacity:.5;cursor:default}.sl{margin:22px 0 6px}.sl label{font-size:15px;color:#e0e8e9}.sl output{font-size:23px;font-variant-numeric:tabular-nums;font-weight:700}input{width:100%;margin:14px 0 22px;accent-color:var(--mint);cursor:pointer}.windows{display:grid;grid-template-columns:1fr 1fr;gap:22px}.window{min-width:0}.window svg{width:100%;height:auto;display:block;margin:9px 0;background:#203e50;border-radius:6px}.window p{font-size:14px;font-weight:600}
+.call{margin:19px 0 12px;padding:14px 0 0;border-top:1px solid #496271;min-height:68px;font-size:16px;color:#e5eeef}.good{color:var(--mint)}.warn{color:var(--warm)}
+.note{border-left:4px solid #357b7d;background:#e8efed;padding:14px 18px;margin:20px 0 0}
+code{font-size:.9em;overflow-wrap:anywhere}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:18px 0}.stats article{border-top:2px solid var(--ink);padding-top:10px}.stats b{display:block;font-size:33px;letter-spacing:-1px;line-height:1.25}.stats span{font-size:15px}
+ol{padding-left:24px}li{margin:10px 0}li::marker{font-weight:700;color:var(--link)}footer{padding-top:22px}.lab p{max-width:850px}
+@media(max-width:720px){main{padding:20px}.hero,section{padding:25px 0}body{font-size:16px}.grid,.row,.windows{grid-template-columns:1fr;gap:12px}.grid{gap:20px}.row.names{display:none}.row{gap:7px}.stats{grid-template-columns:1fr;gap:11px}.stats article{display:flex;align-items:center;gap:12px}.stats b{font-size:25px;min-width:92px}.lab{padding:18px;margin:18px -6px 0}button{font-size:14px;padding:8px 10px}.call{min-height:90px}.date{font-size:10px}header{gap:4px}.kicker{font-size:11px}.sl{margin-top:16px}}
+@media print{main{padding:0}body{background:white;font-size:11pt}section{padding:17px 0}h1{font-size:36pt}h2{font-size:23pt}.lab,.row,article,.note,li{break-inside:avoid}.lab{print-color-adjust:exact;-webkit-print-color-adjust:exact}.controls,input{display:none}a{color:inherit}}
+</style>
+</head><body>
+<main>
+<header><a href="index.html" class="logo" style="color:inherit;text-decoration:none" aria-label="All SeamLab demos">SeamLab</a><span class="date">Carousel editing &nbsp; / &nbsp; iOS</span></header>
+<section class="hero">
+<div class="kicker">Product research · First prototype</div>
+<h1>What stays in frame after a swipe?</h1>
+<p class="lead">Inspect the edges of two neighboring slides together. See where each cut falls, how moving the photo affects the next slide and whether the saved result matches the composition. <strong>Smart Seams</strong> explores a shift when a cut crosses a region the creator wants to keep intact.</p>
+<p class="hint">These notes draw on two recordings of the same carousel, selected App Store reviews and a photographer’s guide. The original exports were unavailable. The examples below use synthetic data. <a href="#lab">Try the shift demo ↓</a></p>
+</section>
+<section>
+<div class="kicker">01 &nbsp; / &nbsp; Observations</div>
+<h2>What the recordings show</h2>
+<p class="hint" style="margin:0 0 20px">Recording A shows the initial layout. Recording B shows edits to the same composition. Times are relative to the start of each recording.</p>
+<div class="row names"><span>Recording</span><span>Observed action</span><span>What to test</span></div>
+<div class="row"><span class="tag">A · 00:14–00:19</span><p>The creator zooms out, opens Position, scrolls to Fill and adds a slide with New Slide.</p><p class="sub">Count the actions needed to repeat Fill. Compare a shortcut to the last Fill setting.</p></div>
+<div class="row"><span class="tag">A · 00:51–01:12</span><p>Four layers appear, followed by slide previews, a 2× label and a save action. White margins are visible before saving.</p><p class="sub">Show adjacent edges side by side. Margins can be intentional. Inspect the saved pixels separately.</p></div>
+<div class="row"><span class="tag">B · 00:01–00:10</span><p>Move Left and Move Right are visible. The images later appear in a different order.</p><p class="sub">Recheck both seams after reordering. Include a photo that spans multiple slides.</p></div>
+<div class="row"><span class="tag">B · 00:14–00:32</span><p>Crop changes the aspect ratio. Position shows Nudge, Align and Fill with Height, Width and Width 2x. The layer changes size.</p><p class="sub">Can the creator predict where the photo will end? Preview the new edge alongside the next slide.</p></div>
+<div class="row"><span class="tag lime">B · 00:34–00:42</span><p>The selected frame extends past a slide boundary. A narrow white gap appears in some states and disappears in others.</p><p class="sub">Inspect both sides of the cut. A panorama can span several slides on purpose.</p></div>
+<div class="row"><span class="tag">B · 00:49–01:07</span><p>Opacity and corner radius change. A success screen reports four saved slides.</p><p class="sub">Try transparency, rounded corners and white content. A detector based on brightness alone could flag all three.</p></div>
+<p class="hint">These sequences leave the creator’s intent, export fidelity, performance and implementation unknown.</p>
+</section>
+<section>
+<div class="kicker">02 &nbsp; / &nbsp; Creator feedback</div>
+<h2>Which problems are worth testing?</h2>
+<div class="grid">
+<article><span class="tag lime">First priority</span><h3>Thin lines after saving</h3>
+<p>A <a href="https://apps.apple.com/my/app/scrl-photo-collage-maker/id1289057196?platform=iphone&amp;see-all=reviews">Malaysian review from September 17</a> describes cropping a white edge in Photos after a clean preview. A <a href="https://apps.apple.com/gr/app/scrl-photo-collage-maker/id1289057196?platform=iphone&amp;see-all=reviews">Greek review from January 8</a> mentions thin lines between photos and along page edges.</p>
+<p class="hint">The excerpts omit the year and line width. These reports suggest an export check. Frequency and cause remain unknown.</p></article>
+<article><span class="tag lime">Prototype</span><h3>Fitting a photo</h3>
+<p>A <a href="https://apps.apple.com/us/app/scrl-photo-collage-maker/id1289057196?see-all=reviews">US review from April 20, 2025</a> mentions a change to the location of Fill and weaker snapping. An <a href="https://apps.apple.com/in/app/scrl-photo-collage-maker/id1289057196?platform=ipad">Indian review from July 1, 2021</a> describes difficulty filling a frame without a margin or overflow.</p>
+<p class="hint">Use the reports to design a usability test. The current behavior needs a separate check.</p></article>
+<article><span class="tag">Hypothesis</span><h3>Faces near a cut</h3>
+<p><a href="https://zettelphotography.com/2024/09/01/how-to-use-the-scrl-app-to-create-a-seamless-instagram-post/">Photographer Chantel Zettel</a> recommends checking where seams cross faces and key details. Her guide also describes layouts with gaps and overlaps.</p>
+<p class="hint">The guide describes a manual check. Whether creators want a suggested shift remains open.</p></article>
+<article><span class="tag">Separate questions</span><h3>Layers and rendering</h3>
+<p>A <a href="https://apps.apple.com/ua/app/scrl-photo-collage-maker/id1289057196">Ukrainian review from December 1, 2023</a> describes difficulty selecting a photo behind another. <a href="https://apps.apple.com/us/app/scrl-photo-collage-maker/id1289057196?platform=ipad&amp;see-all=reviews">US reviews</a> mention grouping and export quality. A <a href="https://apps.apple.com/ph/app/scrl-photo-collage-maker/id1289057196?platform=iphone&amp;see-all=reviews">Philippine review from December 23, 2022</a> describes a photo disappearing under a GIF.</p>
+<p class="hint">Each report needs its own reproduction steps. This prototype uses one still photo.</p></article>
+</div>
+<p class="note"><strong>Scope.</strong> The <a href="https://apps.apple.com/us/app/scrl-photo-collage-maker/id1289057196">App Store listing</a> and <a href="https://www.scrl.com/">editor website</a> describe panoramic layouts and previews. SeamLab focuses on inspecting a specific pair of edges and testing a reversible correction. The availability of similar suggestions in other editors remains an open question.</p>
+</section>
+<section>
+<div class="kicker">03 &nbsp; / &nbsp; Smart Seams</div>
+<h2>One shift changes two seams</h2>
+<p>Three 1080 × 1350 px slides share a single photo. Moving it +52 px clears the first subject but splits the second. Compare that move with −72 px from the original position. Only the photo moves. The cuts stay fixed.</p>
+<div class="lab" id="lab">
+<div class="controls" role="group" aria-label="Test scenario">
+<button data-case="moveRight" aria-pressed="false">One region</button>
+<button data-case="avoidSecondFace" aria-pressed="true">Two regions</button>
+<button data-case="noOverscan" aria-pressed="false">No overscan</button>
+</div>
+<div class="sl flex"><label for="dx">Horizontal photo shift</label><output for="dx" id="value">0 px</output></div>
+<input id="dx" type="range" min="-140" max="140" value="0" step="1">
+<div class="windows">
+<div class="window"><div class="meta">Slides 1 and 2 · x = 1080</div><svg id="window0" viewBox="0 0 540 140" role="img" aria-label="First seam"><path stroke="#50707d" stroke-width="1" d="M0 32H540 M0 70H540 M0 108H540"/><rect x="258" width="24" height="140" fill="#c4dfe5" opacity=".19"/><rect x="230" y="25" rx="9" width="100" height="90" fill="#ff9277"/><text x="280" y="79" fill="#112a3a" font-size="26" text-anchor="middle" font-weight="bold">A</text><path d="M270 3V137" stroke="#112a3a" stroke-width="5"/><path d="M270 0V140" stroke="white" stroke-width="2.5" stroke-dasharray="7 5"/></svg><p id="state0" class="warn">Cut through A</p></div>
+<div class="window"><div class="meta">Slides 2 and 3 · x = 2160</div><svg id="window1" viewBox="0 0 540 140" role="img" aria-label="Second seam"><path stroke="#50707d" stroke-width="1" d="M0 32H540 M0 70H540 M0 108H540"/><rect x="258" width="24" height="140" fill="#c4dfe5" opacity=".19"/><rect x="160" y="25" rx="9" width="70" height="90" fill="#d7f477"/><text x="195" y="79" fill="#112a3a" font-size="26" text-anchor="middle" font-weight="bold">B</text><path d="M270 3V137" stroke="#112a3a" stroke-width="5"/><path d="M270 0V140" stroke="white" stroke-width="2.5" stroke-dasharray="7 5"/></svg><p id="state1" class="good">40 px clearance · safe</p></div>
+</div>
+<div class="call" id="explain" aria-live="polite">Both regions need 12 px of clearance. The smallest safe shift for this pair is −72 px.</div>
+<div class="controls"><button id="try">Try +52</button><button class="primary" id="fix">Show −72</button><button id="back">Restore original</button></div>
+<p class="hint">Each dashed line marks a cut. The shaded band extends 12 px to each side. The boxes are manually marked regions. With no overscan, try a shift to see why it would expose an edge.</p>
+<noscript><p>Enable JavaScript to use the slider.</p></noscript>
+</div>
+<p class="hint">The two synthetic regions start at x = 1040–1140 and 2050–2120. At +52 px, region B spans 2102–2172 and crosses the second seam. At −72 px, both regions sit to the left of their respective cuts. No face detection runs here.</p>
+</section>
+<section>
+<div class="kicker">04 &nbsp; / &nbsp; Export checks</div>
+<h2>Three slides, one reference</h2>
+<p>The <a href="../../EVIDENCE.md">initial fixture check</a> compared three decoded PNGs with a synthetic 3240 × 1350 px panorama. Each pixel counted once, even when multiple channels changed.</p>
+<div class="stats">
+<article><b>0</b><span>differences across 4,374,000 pixels in the correct order</span></article>
+<article><b>1,350</b><span>differences at x = 1079 after replacing the last column of slide 1</span></article>
+<article><b>224,326</b><span>differences after swapping slides 2 and 3</span></article>
+</div>
+<p>The check rejected a missing slide. An independent exhaustive search also confirmed all 12 expected shifts in the <a href="../../Samples/Fixtures/shift-cases.json">fixture table</a>.</p>
+<div class="note"><strong>When to suggest a change.</strong> If the layout requires full coverage and a layer exposes the background, show the edge and a possible correction. If rendering introduced a stripe, investigate the exporter. Moving the photo could damage the composition. When coverage is unknown, offer a magnified view.</div>
+<p class="hint">Exact equality applies to the unchanged PNG in a shared pixel format. Resizing, color conversions and JPEG need an appropriate reference and a separate geometry check. Adjacent columns can legitimately have different colors.</p>
+</section>
+<section>
+<div class="kicker">05 &nbsp; / &nbsp; iOS</div>
+<h2>Design choices for the first prototype</h2>
+<div class="grid">
+<article><h3>1. Geometry and gestures</h3><p>Keep source-to-document and document-to-viewport transforms separate. Viewport zoom and pan leave exports unchanged. Moving a photo changes its transform. Use UIKit and Core Animation for interaction and restore the starting state on cancellation.</p></article>
+<article><h3>2. Protected regions</h3><p>Start with manual marks. Find the smallest shift that protects every mark and keeps the canvas covered. Zero means the current position is safe. A <code>nil</code> result means no safe shift exists. Let creators preview, apply, ignore or undo a suggestion.</p></article>
+<article><h3>3. Preview and export</h3><p>Use one immutable scene snapshot. Apply the same global transform to each slide and offset by its origin. Compute slice boundaries once. The ranges [0, 1080) and [1080, 2160) share no columns. Compare assembled tiles against a full reference.</p></article>
+<article><h3>4. Performance and memory</h3><p>Use a thumbnail during gestures and the original for export. Render one slide at a time off the main thread and support cancellation. If needed, run <a href="https://developer.apple.com/documentation/vision/vndetectfacerectanglesrequest">Vision</a> once per oriented image. Transform the cached boxes during movement and discard stale results after replacement.</p></article>
+</div>
+<p class="hint">These are design goals for SeamLab. The native demo currently inspects bundled PNGs.</p>
+</section>
+<section>
+<div class="kicker">06 &nbsp; / &nbsp; Next experiment</div>
+<h2>What would change the decision?</h2>
+<ol>
+<li><strong>Check saved files.</strong> Import the test panorama across three 4:5 slides where supported. Repeat after changing viewport zoom. Record the editor version, iOS, dimensions, format, export settings and attempt count. Keep the original files before upload and record clean results too.</li>
+<li><strong>Check existing assistance.</strong> Place a wide group photo with room to move. Drag one face across a seam, release and open the preview. Repeat with two faces and an intentional split. Note any suggested changes and how to dismiss them.</li>
+<li><strong>Test with five carousel creators.</strong> Ask them to show a recent edit they had to fix. Alternate the order of comparable tasks with and without suggestions. Record time, manual adjustments, unwanted cuts, accepted suggestions and false warnings.</li>
+</ol>
+<p><strong>Pilot criterion.</strong> Explore automatic detection if at least three of five creators make fewer adjustments, avoid new defects and want to keep suggestions. If inspection alone helps, keep it and defer automatic detection. This small pilot guides the next experiment.</p>
+<p class="note"><strong>Try it.</strong> Start with two regions. See how +52 px cuts B, try −72 px and restore the original. In the native demo, inspect the neighboring tiles and add the synthetic stripe separately. All simulated faults belong to these fixtures.</p>
+</section>
+<footer><span>SeamLab · Independent iOS experiment</span><a href="#lab">Back to the demo ↑</a></footer>
+</main>
+<script>
+const data={"canvasWidth":3240,"seams":[1080,2160],"margin":12,"cases":[{"id":"noRegions","photo":[-140,3380],"regions":[],"expectedDX":0},{"id":"alreadyClear","photo":[-140,3380],"regions":[[340,440],[1710,1900]],"expectedDX":0},{"id":"moveRight","photo":[-140,3380],"regions":[[1040,1140]],"expectedDX":52},{"id":"moveLeft","photo":[-140,3380],"regions":[[1010,1110]],"expectedDX":-42},{"id":"avoidSecondFace","photo":[-140,3380],"regions":[[1040,1140],[2050,2120]],"expectedDX":-72},{"id":"noOverscan","photo":[0,3240],"regions":[[1040,1140]],"expectedDX":null},{"id":"equalDistancePreferLeft","photo":[-140,3380],"regions":[[1030,1130]],"expectedDX":-62},{"id":"exactClearance","photo":[-140,3380],"regions":[[1092,1192]],"expectedDX":0},{"id":"respectPhotoEdge","photo":[-30,3380],"regions":[[1040,1140]],"expectedDX":-72},{"id":"keepThirdFaceOnCanvas","photo":[-140,3380],"regions":[[1040,1140],[3150,3230]],"expectedDX":-72},{"id":"onlyOneFeasiblePosition","photo":[-52,3250],"regions":[[1040,1140]],"expectedDX":52},{"id":"conflictingFaces","photo":[-100,3340],"regions":[[1040,1140],[2050,2120],[2190,2280]],"expectedDX":null}]};
+const get=id=>document.getElementById(id),fmt=v=>v<0?'−'+(-v):v?'+'+v:'0';
+const pick=id=>data.cases.find(c=>c.id===id);
+const valid=(c,d)=>c.photo[0]+d<=0&&c.photo[1]+d>=data.canvasWidth&&c.regions.every(([l,r])=>l+d>=0&&r+d<=data.canvasWidth&&data.seams.every(s=>r+d<=s-data.margin||l+d>=s+data.margin));
+function nearest(c,from=0){
+ let lo=data.canvasWidth-c.photo[1],hi=-c.photo[0],best=null;
+ for(let i=lo;i<=hi;i++)if(valid(c,i)&&(best===null||Math.abs(i-from)<Math.abs(best-from)))best=i;
+ return best
+}
+let current=pick("avoidSecondFace");
+function render(){
+ const d=Number(get('dx').value),target=nearest(current),emptyL=Math.max(0,current.photo[0]+d),emptyR=Math.max(0,data.canvasWidth-current.photo[1]-d);
+ get('value').textContent=fmt(d)+' px';
+ for(const [i,seam] of data.seams.entries()){
+  const svg=get('window'+i),state=get('state'+i),region=current.regions[i];
+  let shape='<path stroke="#50707d" stroke-width="1" d="M0 32H540 M0 70H540 M0 108H540"/><rect x="258" width="24" height="140" fill="#c4dfe5" opacity=".19"/>';
+  let near=false,cut=false;
+  if(region){
+   const [l,r]=region.map(x=>x+d),gap=Math.max(l-seam,seam-r);
+   near=gap<data.margin;cut=gap<0;
+   const x=270+l-seam,w=r-l;
+   shape+='<rect x="'+x+'" y="25" rx="9" width="'+w+'" height="90" fill="'+(near?'#ff9277':'#d7f477')+'"/><text x="'+(x+w/2)+'" y="79" fill="#112a3a" font-size="26" text-anchor="middle" font-weight="bold">'+(i?'B':'A')+'</text>';
+   state.textContent=cut?'Cut through '+(i?'B':'A'):(gap+' px clearance'+(near?' · too close':' · safe'));
+  }else state.textContent='No protected region';
+  svg.innerHTML=shape+'<path d="M270 3V137" stroke="#112a3a" stroke-width="5"/><path d="M270 0V140" stroke="white" stroke-width="2.5" stroke-dasharray="7 5"/>';
+  state.className=near?'warn':'good';svg.setAttribute('aria-label','Seam '+(i+1)+'. '+state.textContent);
+ }
+ const q=get('explain');
+ let msg='';
+ if(emptyL||emptyR)msg+='The '+(emptyL?'left':'right')+' edge is uncovered by '+(emptyL||emptyR)+' px. ';
+ if(target===null)msg+='No safe shift is possible. Keep the original or enlarge the photo manually.';
+ else if(valid(current,d))msg='Both seams are clear and the photo covers the canvas.';
+ else msg+='The smallest safe shift from the original is '+fmt(target)+' px. It accounts for both seams.';
+ q.textContent=msg;
+ get('fix').textContent=target===null?'No safe shift':target===d?'Done':'Show '+fmt(target);
+ get('fix').disabled=target===null||target===d;get('back').disabled=d===0;get('try').disabled=d===52;
+}
+function setPos(v){get('dx').value=v;render()}
+document.querySelectorAll('[data-case]').forEach(b=>b.onclick=()=>{current=pick(b.dataset.case);document.querySelectorAll('[data-case]').forEach(a=>a.setAttribute('aria-pressed',a===b?'true':'false'));setPos(0)});
+get('dx').oninput=render;get('try').onclick=()=>setPos(52);get('fix').onclick=()=>setPos(nearest(current));get('back').onclick=()=>setPos(0);
+render();
+</script>
+</body></html>

@@ -28,7 +28,7 @@ public final class EditorToolbar: UIView {
         closeButton.setImage(UIImage(systemName: "xmark"), for: .normal)
         closeButton.backgroundColor = .tertiarySystemBackground
         closeButton.layer.cornerRadius = 22
-        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        closeButton.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
         addSubview(strip)
         addSubview(closeButton)
         strip.addSubview(actions)
@@ -57,8 +57,6 @@ public final class EditorToolbar: UIView {
 
     @available(*, unavailable)
     public required init?(coder: NSCoder) { fatalError("Use init(frame:)") }
-
-    @objc private func closeTapped() { onClose?() }
 
     @discardableResult
     public func addTool(_ title: String, id: String, perform: @escaping () -> Void) -> UIButton {

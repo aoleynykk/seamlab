@@ -4,6 +4,8 @@ SeamLab is an independent iOS experiment in accurate carousel editing and export
 
 ## Working together
 
+- Apply requested changes directly to this project, including relevant tests. Keep the diff focused so the developer can review it independently. Preserve existing edits and leave commits and pushes to the developer unless requested.
+- For visual editor features, keep a small interactive HTML example under Docs/Demos and link it from Docs/Demos/index.html. These examples are part of the presentation. Reuse project fixtures, show a useful edge case and keep the examples usable offline.
 - In mentor mode, give one example, a testable task and one hint at a time. Leave implementation to the developer until asked.
 - In implementation mode, make the smallest working change for the requested scenario. Add or update the relevant tests. Explain the trade-off behind important choices.
 - In review mode, lead with reproducible defects, locations, impact and one test per finding. Keep proposed changes separate from observations.

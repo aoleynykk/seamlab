@@ -6,7 +6,7 @@ import SeamSamples
 /// A calibration screen. No Photos access and no writes to the library.
 @MainActor
 public final class InspectorDemoViewController: UIViewController {
-    private let overview = UIImageView()
+    private let overview = SeamOverviewView(frame: .zero)
     private let detail = UIImageView()
     private let status = UILabel()
     private let tools = EditorToolbar(frame: .zero)
@@ -54,7 +54,8 @@ public final class InspectorDemoViewController: UIViewController {
             picture.layer.cornerRadius = 10
             picture.layer.magnificationFilter = .nearest
         }
-        let hint = label("The cut is in the center. Add a test stripe to the last column of slide 1, then inspect both seams.", .body)
+        overview.onSelect = { [weak self] index in self?.select(index) }
+        let hint = label("Tap below either triangle to inspect that seam. Add a 1 px stripe to slide 1 and compare both seams.", .body)
         hint.textColor = .secondaryLabel
         for item in [heading, caption, overview, status, detail, hint] as [UIView] {
             stack.addArrangedSubview(item)
@@ -161,7 +162,7 @@ public final class InspectorDemoViewController: UIViewController {
         let cut = Carousel.seams[seam]
         let area = CGRect(x: cut - 48, y: 716, width: 96, height: 48)
         guard let crop = image.cropping(to: area) else { return }
-        overview.image = UIImage(cgImage: image)
+        overview.display(UIImage(cgImage: image), selectedIndex: seam)
         detail.image = UIImage(cgImage: crop)
         let mode = damaged ? "Stripe at x = 1079" : "Original tiles"
         status.text = "Seam \(seam + 1)  ·  x = \(cut)\n\(mode)"

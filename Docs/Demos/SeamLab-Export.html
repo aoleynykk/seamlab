@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeamLab · PNG verification</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; font:16px/1.5 system-ui,sans-serif; color:#172b3c; background:#f5f4ed }
+  main { width:min(820px,100% - 32px); margin:28px auto }
+  header, nav { display:flex; flex-wrap:wrap; align-items:center; gap:10px }
+  header { justify-content:space-between; border-bottom:1px solid #bcc7c6; padding-bottom:12px }
+  a { font-size:20px; color:inherit; font-weight:800; text-decoration:none }
+  small, output { font:600 14px/1.5 ui-monospace,monospace }
+  h1 { margin:28px 0 10px; font-size:clamp(28px,5vw,42px); line-height:1.1; letter-spacing:-.04em }
+  button { font:600 15px system-ui; border-radius:10px; border:1px solid #95a1a5; min-height:44px; padding:8px 14px; color:inherit; background:transparent }
+  button[aria-pressed=true] { color:#dcf277; background:#172b3c }
+  svg { display:block; width:100%; border-radius:12px; background:#172b3c; image-rendering:pixelated }
+  figure { margin:18px 0 }
+  figcaption { margin-bottom:6px; font-weight:600 }
+  input { display:block; width:100%; accent-color:#172b3c }
+  output { display:block; padding:15px; color:#dcf277; background:#172b3c; border-radius:12px }
+</style>
+<main>
+  <header><a href="index.html">← SeamLab</a><small>SL-04 / PNG VERIFICATION</small></header>
+  <h1>Does one white column mean a gap?</h1>
+  <p>Inspect 48 columns on each side of the first cut. Compare a synthetic export fault with an identical stripe in the original artwork.</p>
+  <nav aria-label="Fixture scenario">
+    <button aria-pressed="true">Original tiles</button>
+    <button aria-pressed="false">Export fault</button>
+    <button aria-pressed="false">Stripe in source</button>
+  </nav>
+  <figure><figcaption>Reference crop</figcaption>
+    <svg viewBox="0 0 96 18" aria-label="Expected pixels around the first cut">
+      <image id="reference" width="3240" height="1350" x="-1032" href="../../Samples/Fixtures/panorama.png"/>
+      <rect id="stripe" x="47" width="1" height="18" fill="white" visibility="hidden"/>
+    </svg>
+  </figure>
+  <figure><figcaption>Slide 01 + Slide 02</figcaption>
+    <svg viewBox="0 0 96 18" aria-label="Adjacent pixels from two saved tiles">
+      <image id="left" width="1080" height="1350" x="-1032" href="../../Samples/Fixtures/slide-01.png"/>
+      <image width="1080" height="1350" x="48" href="../../Samples/Fixtures/slide-02.png"/>
+    </svg>
+  </figure>
+  <label>Inspect row <b id="row"></b><input type="range" min="9" max="1341" value="740"></label>
+  <output aria-live="polite"></output>
+  <p>These are expected results for the supplied fixtures. The native exporter decodes all three PNGs and checks every pixel against one full render of the current crop.</p>
+</main>
+<script>
+  const buttons = [...document.querySelectorAll('button')]
+  const slider = document.querySelector('input')
+  function inspect() {
+    document.getElementById('row').textContent = slider.value
+    document.querySelectorAll('image').forEach(image => image.setAttribute('y', 9 - slider.value))
+  }
+  function select(index) {
+    buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === index))
+    const file = index === 0 ? 'slide-01' : 'fault-01-right-1px'
+    document.getElementById('left').setAttribute('href', '../../Samples/Fixtures/' + file + '.png')
+    document.getElementById('stripe').setAttribute('visibility', index === 2 ? 'visible' : 'hidden')
+    document.querySelector('output').textContent = index === 1
+      ? 'Expected · 1,350 different pixels at x = 1079'
+      : 'Expected · 0 different pixels across both cuts and all three slides'
+  }
+  buttons.forEach((button, index) => button.onclick = () => select(index))
+  slider.oninput = inspect
+  inspect()
+  select(0)
+</script>
+</html>

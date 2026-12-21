@@ -28,6 +28,7 @@ struct PhotoFraming {
     }
 
     var canUndo: Bool { previous != nil && start == nil && preview == nil }
+    var exportPhoto: PhotoTransform? { start == nil && preview == nil ? photo : nil }
 
     var protection: SeamProtection? {
         guard !marks.isEmpty, !ignored, start == nil else { return nil }

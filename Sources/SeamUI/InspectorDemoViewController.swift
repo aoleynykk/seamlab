@@ -15,6 +15,8 @@ public final class InspectorDemoViewController: UIViewController {
     private let secondary = UIButton(configuration: .plain())
     private let tools = EditorToolbar(frame: .zero)
     private let openButton = UIButton(type: .system)
+    private let exportButton = UIButton(configuration: .tinted())
+    private var exporting: Task<Void, Never>?
     private var seam = 0
     private var damaged = false
     private var framing: PhotoFraming?
@@ -49,6 +51,15 @@ public final class InspectorDemoViewController: UIViewController {
         heading.accessibilityTraits.insert(.header)
         let caption = label("3 slides  ·  1080 × 1350 px each", .subheadline)
         caption.textColor = .secondaryLabel
+        exportButton.configuration?.title = "Export"
+        exportButton.accessibilityIdentifier = "export.png"
+        exportButton.isEnabled = false
+        exportButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        exportButton.setContentCompressionResistancePriority(.required, for: .horizontal)
+        exportButton.addAction(UIAction { [weak self] _ in self?.toggleExport() }, for: .touchUpInside)
+        let summary = UIStackView(arrangedSubviews: [caption, exportButton])
+        summary.alignment = .center
+        summary.spacing = 8
         status.numberOfLines = 0
         status.font = .preferredFont(forTextStyle: .headline)
         status.adjustsFontForContentSizeCategory = true
@@ -68,7 +79,7 @@ public final class InspectorDemoViewController: UIViewController {
         configureProtectionBar()
         let hint = label("Pinch the panorama to zoom, then drag. Touch and hold a detail to protect it or remove its mark. Tap a triangle to inspect a cut.", .body)
         hint.textColor = .secondaryLabel
-        for item in [heading, caption, overview, protectionBar, status, detail, hint] as [UIView] {
+        for item in [heading, summary, overview, protectionBar, status, detail, hint] as [UIView] {
             stack.addArrangedSubview(item)
         }
         stack.setCustomSpacing(4, after: heading)
@@ -106,6 +117,7 @@ public final class InspectorDemoViewController: UIViewController {
             self?.setFault(false)
         }
         undoButton = tools.addTool("Undo crop", id: "photo.undo") { [weak self] in
+            self?.exporting?.cancel()
             self?.framing?.undo()
             self?.render()
         }
@@ -119,7 +131,7 @@ public final class InspectorDemoViewController: UIViewController {
         loading = Task { [weak self] in
             do {
                 let result = try await Task.detached(priority: .userInitiated) {
-                    try [Calibration.join(Calibration.correct), Calibration.join(Calibration.damaged)]
+                    try [Calibration.load("panorama"), Calibration.join(Calibration.damaged)]
                 }.value
                 guard let self, !Task.isCancelled else { return }
                 let source = CGSize(width: result[0].width, height: result[0].height)
@@ -131,6 +143,64 @@ public final class InspectorDemoViewController: UIViewController {
                 self?.status.text = "Could not read the sample PNGs. Check the package resources."
             }
         }
+    }
+
+    public override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        exporting?.cancel()
+    }
+
+    private func toggleExport() {
+        if let exporting {
+            exporting.cancel()
+            return
+        }
+        guard let photo = framing?.exportPhoto else { return }
+        let source = samples[damaged ? 1 : 0]
+        exportButton.configuration?.title = "Cancel"
+        exporting = Task { [weak self] in
+            defer {
+                self?.exporting = nil
+                self?.exportButton.configuration?.title = "Export"
+                self?.exportButton.isEnabled = self?.framing?.exportPhoto != nil
+            }
+            do {
+                let snapshot = try CarouselPNGExport(source: source, photo: photo)
+                let files = try await snapshot.writeVerified()
+                try Task.checkCancellation()
+                self?.showVerifiedFiles(files)
+            } catch {
+                guard !Task.isCancelled else { return }
+                let message: String
+                if case CarouselPNGExport.Failure.mismatch(let diff) = error {
+                    let columns = diff.columns.sorted().prefix(6).map(String.init).joined(separator: ", ")
+                    message = "\(diff.pixels) pixels differ in \(diff.columns.count) columns (x = \(columns))."
+                } else {
+                    message = "Could not write or verify all three PNGs. Check available storage and try again."
+                }
+                let alert = UIAlertController(title: "Export failed", message: message, preferredStyle: .alert)
+                alert.addAction(UIAlertAction(title: "OK", style: .default))
+                self?.present(alert, animated: true)
+            }
+        }
+    }
+
+    private func showVerifiedFiles(_ files: CarouselPNGExport.Files) {
+        let alert = UIAlertController(title: "3 PNGs verified",
+            message: "1080 × 1350 px each. All 4,374,000 pixels match the full crop, including both cuts.",
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Discard", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Share", style: .default) { [weak self] _ in
+            guard let self else { return }
+            let sheet = UIActivityViewController(activityItems: files.urls, applicationActivities: nil)
+            sheet.popoverPresentationController?.sourceView = exportButton
+            sheet.popoverPresentationController?.sourceRect = exportButton.bounds
+            sheet.completionWithItemsHandler = { [files] _, _, _, _ in
+                withExtendedLifetime(files) {}
+            }
+            present(sheet, animated: true)
+        })
+        present(alert, animated: true)
     }
 
     public override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -180,6 +250,7 @@ public final class InspectorDemoViewController: UIViewController {
     }
 
     private func setFault(_ enabled: Bool) {
+        exporting?.cancel()
         damaged = enabled
         render()
     }
@@ -203,6 +274,7 @@ public final class InspectorDemoViewController: UIViewController {
             if framing.preview != nil {
                 self.framing?.applyShift()
             } else if framing.protection == .clear {
+                exporting?.cancel()
                 self.framing?.undo()
             } else {
                 self.framing?.previewShift()
@@ -259,6 +331,8 @@ public final class InspectorDemoViewController: UIViewController {
         let cut = Carousel.seams[seam]
         let area = CGRect(x: cut - 48, y: 716, width: 96, height: 48)
         let photo = framing.preview ?? framing.photo
+        if framing.exportPhoto == nil { exporting?.cancel() }
+        exportButton.isEnabled = exporting != nil || framing.exportPhoto != nil
         overview.display(image, photo: photo, selectedIndex: seam, marks: framing.marks)
         detail.display(image, photo: photo, documentRect: area)
         updateProtectionBar(framing)

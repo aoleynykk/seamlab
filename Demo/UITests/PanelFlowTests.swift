@@ -2,6 +2,25 @@ import CoreGraphics
 import XCTest
 
 final class PanelFlowTests: XCTestCase {
+    func testExportAfterPinchVerifiesAllPixelsAndKeepsFraming() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let export = app.buttons["export.png"]
+        let overview = app.descendants(matching: .any)["inspector.overview"]
+        let ready = expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: export)
+        wait(for: [ready], timeout: 12)
+        overview.pinch(withScale: 2, velocity: 1.5)
+        let crop = try XCTUnwrap(overview.value as? String)
+        XCTAssertFalse(crop.contains("1.00×"))
+        export.tap()
+        let result = app.alerts["3 PNGs verified"]
+        guard result.waitForExistence(timeout: 25) else { return XCTFail("Missing verified export") }
+        XCTAssertTrue(result.buttons["Share"].isHittable)
+        result.buttons["Discard"].tap()
+        XCTAssertEqual(overview.value as? String, crop)
+        XCTAssertTrue(export.isEnabled)
+    }
+
     func testProtectDetailPreviewIgnoreApplyAndUndo() throws {
         let app = XCUIApplication()
         app.launch()
@@ -21,6 +40,7 @@ final class PanelFlowTests: XCTestCase {
         let original = try XCTUnwrap(overview.value as? String)
         cut.press(forDuration: 0.7)
         app.buttons["Preview"].tap()
+        XCTAssertFalse(app.buttons["export.png"].isEnabled)
         let preview = try XCTUnwrap(overview.value as? String)
         XCTAssertNotEqual(preview, original)
         app.buttons["Ignore"].tap()
@@ -31,6 +51,7 @@ final class PanelFlowTests: XCTestCase {
         cut.press(forDuration: 0.7)
         app.buttons["Preview"].tap()
         app.buttons["Apply"].tap()
+        XCTAssertTrue(app.buttons["export.png"].isEnabled)
         XCTAssertEqual(overview.value as? String, preview)
         XCTAssertEqual(advice.label, "Both cuts clear")
         app.buttons["Undo"].tap()

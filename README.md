@@ -9,6 +9,7 @@ Open [the demo gallery](Docs/Demos/index.html) in a browser from a local checkou
 - [Smart Seams](Docs/Demos/SeamLab-Discovery.html#lab) shows why shifting a photo by +52 px can break the adjacent cut. Try −72 px and compare both edges.
 - [Hit testing](Docs/Demos/SeamLab-HitTesting.html) lets you tap a panorama and change zoom. Compare 138 pt and 139 pt at 1×.
 - [Pinch and Fill](Docs/Demos/SeamLab-Pinch.html) simulates a moving pinch center. Compare **Move and zoom** with **Fill limit** to see when the photo stops tracking one axis.
+- [PNG verification](Docs/Demos/SeamLab-Export.html) compares a synthetic one-column export fault with the same stripe deliberately included in the source.
 
 ## Run the calibration app
 
@@ -41,7 +42,15 @@ The editor checks every mark against both cuts, with 12 px of clearance. It offe
 2. The last column of slide 1 turns white. Close the tools with **×** and reopen them. The chosen tiles must remain in place.
 3. Return the action strip to the beginning. Tap **Seam 2**. The stripe is still in slide 1, outside this view. Tap **Reset** and return to **Seam 1**.
 
-The demo reads the bundled synthetic PNG files. The detail panel covers 96 × 48 document pixels centered on the chosen cut. At 1× this is also 96 × 48 source pixels. The stripe belongs to source column 1079 and moves with the photo. The PNG comparison in XCTest establishes the actual pixel differences. The current demo does not import photos or render new exports.
+The demo reads the bundled synthetic PNG files. The detail panel covers 96 × 48 document pixels centered on the chosen cut. At 1× this is also 96 × 48 source pixels. The stripe belongs to source column 1079 and moves with the photo. Importing photos is outside this experiment.
+
+### Export the current crop
+
+1. Finish the gesture. If a suggested shift is in preview, choose **Apply** or **Ignore**.
+2. Tap **Export** beside the slide size. The app writes `slide-01.png`, `slide-02.png` and `slide-03.png` in left-to-right order. Each image is 1080 × 1350 px. The source stripe, if enabled, is part of the image. Guides, marks and the magnifier stay in the editor.
+3. After verification, choose **Share** and **Save to Files** to keep the PNGs. **Discard** releases the temporary files. **Cancel** or a change to the crop stops an export in progress.
+
+`CarouselPNGExport` renders the original upright source with fractional placement into three separate sRGB bitmaps. Each tile uses the same transform and the integer offset of its half-open column range. Verification independently draws the entire 3240 × 1350 crop, decodes the saved files into RGBA8 and checks all 4,374,000 pixels, including columns 1079, 1080, 2159 and 2160. A mismatch blocks sharing and reports the pixel count and affected global columns. This fixed-size calibration check uses an extra full-canvas buffer of about 16.7 MiB.
 
 ## Test paths
 
@@ -49,7 +58,7 @@ The demo reads the bundled synthetic PNG files. The detail panel covers 96 × 48
 | --- | --- |
 | Terminal, swift test | Pure Swift tests. On macOS this also runs the Core Graphics PNG checks. UIKit code is conditional. |
 | Package.swift opened in Xcode, SeamLab-Package scheme on iPhone Simulator | Core tests, aspect-fit hit testing, gesture transitions and cancellation, preview geometry and toolbar layout at three widths in both layout directions. |
-| Demo/SeamLabDemo.xcodeproj, SeamLabDemo scheme, Command-U | XCUITests cover pinch, drag, manual marks, preview, ignore, apply, undo, reset, seam selection and closing the panel after scrolling. |
+| Demo/SeamLabDemo.xcodeproj, SeamLabDemo scheme, Command-U | XCUITests cover pinch, drag, manual marks, preview, ignore, apply, undo, reset, seam selection, closing the panel after scrolling and verifying a reframed PNG export. |
 
 A successful geometry test does not prove that a touch will survive gesture arbitration. Keep the UI test and also exercise the controls while the strip is decelerating on hardware. Record results in EVIDENCE.md.
 

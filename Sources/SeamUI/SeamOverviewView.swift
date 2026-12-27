@@ -53,7 +53,9 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
     private let markers = Carousel.seams.map { _ in CAShapeLayer() }
     private let cuts = CAShapeLayer()
     private let outlines = CAShapeLayer()
+    private let faceOutlines = CAShapeLayer()
     private var boxes: [CGRect] = []
+    private var faceBoxes: [CGRect] = []
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -66,7 +68,10 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
         outlines.fillColor = UIColor.systemYellow.withAlphaComponent(0.3).cgColor
         outlines.strokeColor = UIColor.systemYellow.cgColor
         outlines.lineWidth = 2
-        for guide in [cuts, outlines] {
+        faceOutlines.fillColor = nil
+        faceOutlines.strokeColor = UIColor.systemCyan.cgColor
+        faceOutlines.lineWidth = 2
+        for guide in [cuts, faceOutlines, outlines] {
             guide.shadowColor = UIColor.black.cgColor
             guide.shadowOpacity = 0.8
             guide.shadowRadius = 1
@@ -87,12 +92,15 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Use init(frame:)") }
 
-    func display(_ panorama: CGImage, photo: PhotoTransform, selectedIndex: Int, marks: [CGRect] = []) {
+    func display(_ panorama: CGImage, photo: PhotoTransform, selectedIndex: Int,
+                 marks: [CGRect] = [], faces: [CGRect] = []) {
         let canvas = CGRect(x: 0, y: 0, width: Carousel.width, height: Carousel.height)
         display(panorama, photo: photo, documentRect: canvas)
         let boxes = marks.map { photo.documentRect(forSourceRect: $0) }
-        if self.selectedIndex != selectedIndex || self.boxes != boxes {
+        let faceBoxes = faces.map { photo.documentRect(forSourceRect: $0) }
+        if self.selectedIndex != selectedIndex || self.boxes != boxes || self.faceBoxes != faceBoxes {
             self.boxes = boxes
+            self.faceBoxes = faceBoxes
             self.selectedIndex = selectedIndex
             setNeedsLayout()
         }
@@ -152,6 +160,7 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
             for marker in markers { marker.isHidden = true }
             cuts.path = nil
             outlines.path = nil
+            faceOutlines.path = nil
             return
         }
         CATransaction.begin()
@@ -160,21 +169,23 @@ final class SeamOverviewView: PhotoPreview, UIGestureRecognizerDelegate {
         let ink = UIColor(red: 0.09, green: 0.17, blue: 0.24, alpha: 1)
         let lime = UIColor(red: 0.86, green: 0.95, blue: 0.47, alpha: 1)
         let guides = UIBezierPath()
-        let regions = UIBezierPath()
         let rect = geometry.imageRect
         let scale = rect.width / CGFloat(Carousel.width)
-        for box in boxes {
-            let frame = CGRect(x: rect.minX + box.minX * scale, y: rect.minY + box.minY * scale,
-                               width: box.width * scale, height: box.height * scale)
-            regions.append(UIBezierPath(roundedRect: frame, cornerRadius: 3))
+        func path(for regions: [CGRect]) -> CGPath {
+            let path = UIBezierPath()
+            for box in regions {
+                let frame = CGRect(x: rect.minX + box.minX * scale, y: rect.minY + box.minY * scale,
+                                   width: box.width * scale, height: box.height * scale)
+                path.append(UIBezierPath(roundedRect: frame, cornerRadius: 3))
+            }
+            return path.cgPath
         }
-        outlines.path = regions.cgPath
+        outlines.path = path(for: boxes)
+        faceOutlines.path = path(for: faceBoxes)
         for (i, marker) in markers.enumerated() {
             let x = geometry.transform.viewX(forDocumentX: Double(Carousel.seams[i]))
-            if !boxes.isEmpty {
-                guides.move(to: CGPoint(x: x, y: rect.minY))
-                guides.addLine(to: CGPoint(x: x, y: rect.maxY))
-            }
+            guides.move(to: CGPoint(x: x, y: rect.minY))
+            guides.addLine(to: CGPoint(x: x, y: rect.maxY))
             let selected = i == selectedIndex
             let radius: CGFloat = selected ? 9 : 6
             let path = UIBezierPath()

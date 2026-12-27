@@ -4,7 +4,7 @@ import SeamUI
 @main
 struct SeamLabDemo: App {
     var body: some Scene {
-        WindowGroup { InspectorScreen() }
+        WindowGroup { InspectorScreen().preferredColorScheme(.dark) }
     }
 }
 

@@ -19,6 +19,8 @@ struct PhotoFraming {
     private var panOrigin: CGPoint?
     private var pinch: PhotoTransform.Pinch?
     private(set) var marks: [CGRect] = [] // Upright source pixels.
+    private(set) var detectedFaces: [CGRect] = []
+    private(set) var protectsFaces = true
     private(set) var preview: PhotoTransform?
     private(set) var ignored = false
 
@@ -29,10 +31,29 @@ struct PhotoFraming {
 
     var canUndo: Bool { previous != nil && start == nil && preview == nil }
     var exportPhoto: PhotoTransform? { start == nil && preview == nil ? photo : nil }
+    /// The two recognizers share one edit. Never scan an intermediate or proposed crop.
+    var faceScanTransform: PhotoTransform? { protectsFaces ? exportPhoto : nil }
+    var faces: [CGRect] { protectsFaces ? detectedFaces : [] }
+    var hasRegions: Bool { !marks.isEmpty || !faces.isEmpty }
 
     var protection: SeamProtection? {
-        guard !marks.isEmpty, !ignored, start == nil else { return nil }
-        return SeamProtection.evaluate(photo: photo, sourceRegions: marks)
+        guard hasRegions, !ignored, start == nil else { return nil }
+        return SeamProtection.evaluate(photo: photo, sourceRegions: marks + faces)
+    }
+
+    mutating func installFaces(_ regions: [CGRect]) {
+        detectedFaces = regions
+        // A manual suggestion can be on screen when Vision finishes. Never let
+        // Apply commit a shift that the newly protected faces make unsafe.
+        if let preview, SeamProtection.evaluate(photo: preview, sourceRegions: marks + faces) != .clear {
+            self.preview = nil
+        }
+    }
+
+    mutating func toggleFaceProtection() {
+        guard start == nil, preview == nil, !detectedFaces.isEmpty else { return }
+        protectsFaces.toggle()
+        ignored = false
     }
 
     mutating func toggleMark(at point: CGPoint) {

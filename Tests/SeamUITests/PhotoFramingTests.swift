@@ -69,6 +69,76 @@ final class PhotoFramingTests: XCTestCase {
         XCTAssertFalse(edit.canUndo)
     }
 
+    func testFaceAndManualMarkUseBothCutsAndShareOneUndoableEdit() throws {
+        let fill = try XCTUnwrap(PhotoTransform(filling: CGSize(width: 3520, height: 1350)))
+        var edit = PhotoFraming(fill: fill)
+        let face = CGRect(x: 1180, y: 500, width: 100, height: 90)
+        edit.installFaces([face])
+        XCTAssertEqual(edit.protection, .shift(52))
+        edit.toggleMark(at: CGPoint(x: 2030, y: 600))
+        let marks = edit.marks
+        XCTAssertEqual(edit.protection, .shift(-72))
+        edit.previewShift()
+        edit.toggleFaceProtection()
+        XCTAssertEqual(edit.faces, [face])
+        XCTAssertNil(edit.exportPhoto)
+        edit.applyShift()
+        XCTAssertEqual(edit.photo.origin.x, -212)
+        XCTAssertEqual(edit.protection, .clear)
+        edit.undo()
+        XCTAssertEqual(edit.exportPhoto, fill)
+        edit.toggleFaceProtection()
+        XCTAssertTrue(edit.faces.isEmpty)
+        XCTAssertEqual(edit.marks, marks)
+        XCTAssertEqual(edit.protection, .clear)
+        edit.toggleFaceProtection()
+        XCTAssertEqual(edit.faces, [face])
+        edit.clearMarks()
+        XCTAssertEqual(edit.protection, .shift(52))
+        edit.ignoreShift()
+        XCTAssertNil(edit.protection)
+        XCTAssertEqual(edit.exportPhoto, fill)
+    }
+
+    func testLateFacesInvalidateOnlyAnUnsafeManualPreview() throws {
+        let fill = try XCTUnwrap(PhotoTransform(filling: CGSize(width: 3520, height: 1350)))
+        var edit = PhotoFraming(fill: fill)
+        edit.toggleMark(at: CGPoint(x: 1130, y: 500))
+        edit.previewShift()
+        let pending = try XCTUnwrap(edit.preview)
+        var safe = edit
+        safe.installFaces([CGRect(x: 500, y: 500, width: 80, height: 90)])
+        XCTAssertEqual(safe.preview, pending)
+        edit.installFaces([CGRect(x: 2190, y: 500, width: 70, height: 90)])
+        XCTAssertNil(edit.preview)
+        edit.applyShift()
+        XCTAssertEqual(edit.exportPhoto, fill)
+        XCTAssertFalse(edit.canUndo)
+        XCTAssertEqual(edit.marks.count, 1)
+        XCTAssertEqual(edit.protection, .shift(122))
+    }
+
+    func testFacesSurvivePinchCancellationAndReprojectWithoutAnotherScan() throws {
+        let fill = try XCTUnwrap(PhotoTransform(filling: size))
+        var edit = PhotoFraming(fill: fill)
+        let face = CGRect(x: 1040, y: 600, width: 100, height: 80)
+        edit.handle(.pinch(.began, scale: 1, centroid: center, panTranslation: .zero))
+        edit.installFaces([face])
+        XCTAssertNil(edit.protection)
+        edit.handle(.cancel)
+        XCTAssertEqual(edit.protection, .blocked)
+        edit.handle(.pinch(.began, scale: 1, centroid: center, panTranslation: .zero))
+        edit.handle(.pinch(.ended, scale: 2, centroid: center, panTranslation: .zero))
+        XCTAssertEqual(edit.protection, .clear)
+        XCTAssertEqual(edit.photo.documentRect(forSourceRect: face).minX, 460)
+        edit.handle(.pan(.began, translation: .zero))
+        edit.handle(.pan(.ended, translation: CGPoint(x: -500, y: 0)))
+        XCTAssertEqual(edit.protection, .cropped)
+        edit.reset()
+        XCTAssertEqual(edit.faces, [face])
+        XCTAssertEqual(edit.protection, .blocked)
+    }
+
     func test_panUsesTotalTranslationAndRespectsFillAtBothExtremes() throws {
         var edit = try zoomed()
         edit.handle(.pan(.began, translation: CGPoint(x: 50, y: 0)))
@@ -88,7 +158,9 @@ final class PhotoFramingTests: XCTestCase {
     func test_panPinchPanTracksCenterOnceAndUndoesAsOneEdit() throws {
         var edit = try zoomed()
         let original = edit.photo
+        XCTAssertEqual(edit.faceScanTransform, original)
         edit.handle(.pan(.began, translation: CGPoint(x: 100, y: 0)))
+        XCTAssertNil(edit.faceScanTransform)
         let anchor = edit.photo.sourcePoint(forDocumentPoint: center)
         edit.handle(.pinch(.began, scale: 1, centroid: center, panTranslation: .zero))
         let translation = CGPoint(x: 180, y: 50)
@@ -98,11 +170,14 @@ final class PhotoFramingTests: XCTestCase {
         XCTAssertEqual(edit.photo.documentPoint(forSourcePoint: anchor), moved)
         let lastTwoFingerFrame = edit.photo
         edit.handle(.pinch(.ended, scale: 1.25, centroid: nil, panTranslation: translation))
+        XCTAssertNil(edit.faceScanTransform)
         edit.handle(.pan(.changed, translation: translation))
         XCTAssertEqual(edit.photo, lastTwoFingerFrame)
         edit.handle(.pan(.ended, translation: CGPoint(x: 210, y: 50)))
+        XCTAssertEqual(edit.faceScanTransform, edit.photo)
         XCTAssertEqual(edit.photo.origin.x, lastTwoFingerFrame.origin.x + 30)
         edit.undo()
+        XCTAssertEqual(edit.faceScanTransform, original)
         XCTAssertEqual(edit.photo, original)
         XCTAssertFalse(edit.canUndo)
     }

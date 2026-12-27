@@ -38,6 +38,32 @@ final class CarouselPNGExportTests: XCTestCase {
         }
     }
 
+    func testSlicedCanvasMatchesSeparateTileDrawsForMeasuredCrop() async throws {
+        let source = try Calibration.load("panorama")
+        let photo = try XCTUnwrap(PhotoTransform(sourceSize: canvas, scale: 1.8299672463343217,
+            origin: CGPoint(x: -1442.7785900171457, y: -541.0982430016642)))
+        let export = try CarouselPNGExport(source: source, photo: photo)
+        let files = try await export.writeVerified()
+        let space = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
+        XCTAssertEqual(files.urls.count, 3)
+        for (index, url) in files.urls.enumerated() {
+            // Reproduce the previous tile-local draw independently of the slice ranges.
+            let tile = try XCTUnwrap(CGContext(data: nil, width: 1080, height: 1350,
+                bitsPerComponent: 8, bytesPerRow: 1080 * 4, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue))
+            tile.setBlendMode(.copy)
+            tile.interpolationQuality = .high
+            tile.translateBy(x: -CGFloat(index * 1080), y: 0)
+            let height = canvas.height * photo.scale
+            tile.draw(source, in: CGRect(x: photo.origin.x, y: canvas.height - (photo.origin.y + height),
+                                         width: canvas.width * photo.scale, height: height))
+            let input = try XCTUnwrap(CGImageSourceCreateWithURL(url as CFURL, nil))
+            let actual = try XCTUnwrap(CGImageSourceCreateImageAtIndex(input, 0, nil))
+            let expected = try XCTUnwrap(tile.makeImage())
+            XCTAssertEqual(try Calibration.rgba(actual), try Calibration.rgba(expected), url.lastPathComponent)
+        }
+    }
+
     func testFaultReportsGlobalColumnAndAnIntentionalStripeIsValid() async throws {
         let fill = try XCTUnwrap(PhotoTransform(filling: canvas))
         let reference = try CarouselPNGExport(source: Calibration.load("panorama"), photo: fill)

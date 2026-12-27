@@ -3,7 +3,7 @@ import UIKit
 import SeamCore
 
 /// The overview and the magnifier are windows onto the same document.
-/// Only the sampled rectangle changes during a gesture. Both layers reuse the original bitmap.
+/// Both layers sample the same preview using normalized, upright source coordinates.
 @MainActor
 class PhotoPreview: UIView {
     let photoLayer = CALayer()

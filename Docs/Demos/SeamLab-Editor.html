@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeamLab · Slide preview</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; background:#101114; color:#f5f6fa; font:16px/1.5 system-ui,sans-serif }
+  main { width:min(620px,100% - 32px); margin:24px auto }
+  header, nav, .row { display:flex; align-items:center; flex-wrap:wrap; gap:10px; justify-content:space-between }
+  header { padding-bottom:12px; border-bottom:1px solid #414247 }
+  a { color:#dcf277; text-underline-offset:4px }
+  header a { text-decoration:none; font-weight:800; font-size:20px }
+  small, output { font:600 13px/1.5 ui-monospace,monospace }
+  h1 { margin:24px 0 0; letter-spacing:-.035em; font-size:clamp(26px,5vw,38px); line-height:1.1 }
+  h2 { font-size:19px; margin:0 }
+  p, small { color:#c5c7cd }
+  button, label { min-height:44px; display:inline-flex; gap:8px; align-items:center; cursor:pointer }
+  button { color:inherit; padding:8px 14px; border:0; font:600 15px system-ui; background:#2b2c31; border-radius:22px }
+  button[aria-pressed=true], #toggle { background:#dcf277; color:#101114 }
+  nav { justify-content:flex-start; border-block:1px solid #414247; padding:12px 0; margin:18px 0 }
+  input { accent-color:#dcf277 }
+  input[type=checkbox] { width:20px; height:20px }
+  input[type=range] { min-width:0; flex:1 }
+  svg { display:block; width:100% }
+  #pair { display:grid; grid-template-columns:1fr 1fr; gap:6px }
+  #loupe { image-rendering:pixelated }
+  [hidden] { display:none !important }
+  #pair, #loupe { margin:12px 0 }
+  output { display:block; color:#dcf277; margin-top:10px }
+  .stripe { fill:white }
+</style>
+<main>
+  <header><a href="index.html">← SeamLab</a><small>06 / SLIDE PREVIEW</small></header>
+  <h1>Is the gap in the photo?</h1>
+  <p>Widen the space between two slides, then inspect their shared edge. Add a white stripe to the sample and check both seams.</p>
+  <nav aria-label="Select a cut">
+    <button aria-pressed="true">Seam 1</button>
+    <button aria-pressed="false">Seam 2</button>
+    <label><input type="checkbox" id="stripe">1 px source stripe</label>
+  </nav>
+  <div class="row"><h2></h2><button id="toggle">Inspect</button></div>
+  <div id="pair">
+    <svg aria-label="Left slide" viewBox="0 0 1080 1350">
+      <image width="3240" height="1350" href="../../Samples/Fixtures/panorama.png"/>
+      <rect class="stripe" x="1079" width="1" height="1350"/>
+    </svg>
+    <svg aria-label="Right slide" viewBox="1080 0 1080 1350">
+      <image width="3240" height="1350" href="../../Samples/Fixtures/panorama.png"/>
+    </svg>
+  </div>
+  <svg id="loupe" aria-label="96 by 48 document pixels at the seam" viewBox="1032 716 96 48" hidden>
+    <image width="3240" height="1350" href="../../Samples/Fixtures/panorama.png"/>
+    <rect class="stripe" x="1079" width="1" height="1350"/>
+  </svg>
+  <label id="spacing" class="row">Preview gap <input id="gap" type="range" min="0" max="32" value="6"><b></b></label>
+  <output aria-live="polite"></output>
+  <p>The gap belongs to the preview. The synthetic stripe belongs to slide 1 at x = 1079. This example uses the calibration image at 1×. The app verifies saved PNGs separately.</p>
+  <a href="SeamLab-Export.html">Explore pixel verification →</a>
+</main>
+<script>
+  const find = selector => document.querySelector(selector)
+  const buttons = [...document.querySelectorAll('nav button')]
+  const gap = find('#gap'), stripe = find('#stripe'), toggle = find('#toggle')
+  let seam = 1, inspecting = false
+  function render() {
+    const cut = seam * 1080
+    buttons.forEach((button, index) => button.setAttribute('aria-pressed', seam === index + 1))
+    find('h2').textContent = inspecting ? 'Seam ' + seam + ' · x = ' + cut : 'Slides ' + seam + ' & ' + (seam + 1)
+    toggle.textContent = inspecting ? 'Slides' : 'Inspect'
+    find('#spacing').hidden = find('#pair').hidden = inspecting
+    find('#loupe').toggleAttribute('hidden', !inspecting)
+    document.querySelectorAll('#pair svg').forEach((svg, i) =>
+      svg.setAttribute('viewBox', [cut - 1080 + i * 1080, 0, 1080, 1350].join(' ')))
+    find('#loupe').setAttribute('viewBox', [cut - 48, 716, 96, 48].join(' '))
+    document.querySelectorAll('.stripe').forEach(rect => rect.setAttribute('visibility', stripe.checked ? 'visible' : 'hidden'))
+    find('#pair').style.gap = gap.value + 'px'
+    find('#spacing b').textContent = gap.value + ' px'
+    find('output').textContent = 'Columns ' + (cut - 1) + ' and ' + cut +
+      (stripe.checked && seam === 1 ? ' · White source column on the left' : ' · Original pixels')
+  }
+  buttons.forEach((button, index) => button.onclick = () => { seam = index + 1; render() })
+  toggle.onclick = () => { inspecting = !inspecting; render() }
+  gap.oninput = stripe.onchange = render
+  render()
+</script>
+</html>

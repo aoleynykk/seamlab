@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SeamLab · Face protection</title>
+<style>
+  * { box-sizing:border-box }
+  body { margin:0; color:#f6f7fa; background:#101114; font:16px/1.5 system-ui,sans-serif }
+  main { width:min(720px,100% - 32px); margin:24px auto }
+  header, nav { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+  header { border-bottom:1px solid #414247; justify-content:space-between; padding-bottom:12px }
+  a { color:#dcf277; text-decoration:none; font-size:20px; font-weight:800 }
+  small, output { font:600 14px/1.5 ui-monospace,monospace }
+  p, small { color:#c5c7cd }
+  h1 { font-size:clamp(27px,5vw,43px); line-height:1.1; letter-spacing:-.035em; margin-bottom:0 }
+  .views { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:14px 0 }
+  figure { margin:0; min-width:0 }
+  svg { display:block; width:100%; border-radius:10px; background:#172b3c }
+  figcaption { font-size:14px; margin-top:5px }
+  label, button { display:inline-flex; align-items:center; min-height:44px; gap:7px; cursor:pointer }
+  input { width:18px; height:18px; accent-color:#dcf277 }
+  input[type=range] { width:min(320px,55vw) }
+  output { display:block; margin:12px 0; color:#dcf277 }
+  button { border:0; border-radius:22px; background:#2a2b30; color:inherit; padding:8px 16px; font:600 16px system-ui }
+  #action { background:#dcf277; color:#101114 }
+  button:disabled { opacity:.45; cursor:default }
+  .cut { stroke:white; stroke-width:2; stroke-dasharray:6 4 }
+</style>
+<main>
+  <header><a href="index.html">← SeamLab</a><small>07 / FACE PROTECTION</small></header>
+  <h1>What moves with a face?</h1>
+  <p>Drag to −130 px and release. A small face now crosses the second cut. Switch the cut scan off to see what the full preview missed.</p>
+  <nav aria-label="Protection">
+    <label><input id="faces" type="checkbox" checked>Protect faces</label>
+    <label><input id="local" type="checkbox" checked>Check cuts</label>
+    <label><input id="manual" type="checkbox">Protect detail</label>
+    <label><input id="fill" type="checkbox">No spare width</label>
+  </nav>
+  <label>Pan <input id="pan" type="range" min="-140" max="140" value="0" step="5"> <span id="amount">0 px</span></label>
+  <svg width="0" height="0" aria-hidden="true">
+    <defs>
+      <g id="photo">
+        <image href="../../Samples/Fixtures/panorama.png" width="3520" height="1466.67" x="-140" y="-58.33"/>
+        <circle cx="1090" cy="675" r="45" fill="#ffd9b3"/>
+        <path fill="#392540" d="M1045 672a45 45 0 0 1 90 0q-24-4-32-23q-20 16-58 23"/>
+        <path d="M1075 676v2m30-2v2m-27 14q12 12 24 0" stroke="#392540" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <rect id="faceBox" x="1040" y="625" width="100" height="100" rx="8" stroke="#59d4ff" stroke-width="4" fill="none"/>
+        <circle cx="2290" cy="675" r="27" fill="#ffd9b3"/>
+        <path d="M2263 671a27 27 0 0 1 54 0q-15-2-19-13q-12 10-35 13" fill="#392540"/>
+        <path d="M2281 676v2m18-2v2m-16 7q7 7 14 0" stroke="#392540" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <rect id="localBox" x="2260" y="645" width="60" height="60" rx="6" stroke="#59d4ff" stroke-width="4" fill="none"/>
+        <path d="M2030 600l20 55 70 20-70 20-20 55-20-55-70-20 70-20z" fill="#fff4ce"/>
+        <rect id="mark" x="1940" y="585" width="180" height="180" rx="8" stroke="#ffce42" stroke-width="4" fill="none"/>
+      </g>
+    </defs>
+  </svg>
+  <div class="views">
+    <figure>
+      <svg viewBox="760 550 640 250" aria-label="Face at seam 1"><use href="#photo"/><path class="cut" d="M1080 550v250"/></svg>
+      <figcaption>Seam 1 · x = 1080</figcaption>
+    </figure>
+    <figure>
+      <svg viewBox="1840 550 640 250" aria-label="Detail near seam 2"><use href="#photo"/><path class="cut" d="M2160 550v250"/></svg>
+      <figcaption>Seam 2 · x = 2160</figcaption>
+    </figure>
+  </div>
+  <output aria-live="polite"></output>
+  <nav aria-label="Shift">
+    <button id="action">Preview</button><button id="ignore">Ignore</button><button id="reset">Reset</button>
+  </nav>
+  <p>The first face comes from the cached full scan. The second comes from a simulated scan near the cut after you release. Reset and protect the yellow detail to change the safe direction. This offline example uses synthetic boxes and 12 px clearance. Vision runs in the native editor.</p>
+</main>
+<script>
+  const get = id => document.getElementById(id)
+  const faces = get('faces'), manual = get('manual'), fill = get('fill')
+  const action = get('action'), ignore = get('ignore')
+  const pan = get('pan'), local = get('local')
+  let state = 'editing'
+  let localHit = true
+  function settle() {
+    state = 'editing'
+    localHit = faces.checked && local.checked && Math.abs(2290 + Number(pan.value) - 2160) <= 180
+    render()
+  }
+  function suggestion() {
+    const regions = []
+    if (faces.checked) regions.push([1040,1140])
+    if (localHit) regions.push([2260,2320])
+    if (manual.checked) regions.push([1940,2120])
+    const limit = fill.checked ? 0 : 140
+    for (let distance = 0; distance <= 2 * limit; distance++) {
+      for (const dx of [-distance, distance]) {
+        const x = Number(pan.value) + dx
+        if (Math.abs(x) > limit) continue
+        if (regions.every(([left,right]) => [1080,2160].every(cut =>
+          right + x <= cut - 12 || left + x >= cut + 12))) return dx
+      }
+    }
+    return null
+  }
+  function render() {
+    const dx = state === 'dragging' ? null : suggestion()
+    const offset = Number(pan.value) + (state === 'preview' || state === 'applied' ? dx : 0)
+    get('amount').textContent = offset + ' px'
+    get('photo').setAttribute('transform','translate(' + offset + ' 0)')
+    get('faceBox').style.display = faces.checked ? '' : 'none'
+    get('localBox').style.display = localHit ? '' : 'none'
+    get('mark').style.display = manual.checked ? '' : 'none'
+    const move = Math.abs(dx) + ' px ' + (dx < 0 ? 'left' : 'right')
+    document.querySelector('output').textContent =
+      state === 'dragging' ? 'Reframing…' : state === 'ignored' ? 'Split kept' : dx === null ? 'No safe shift at Fill' :
+      !faces.checked && !manual.checked ? 'No protected regions' : dx === 0 ? 'Both cuts clear' :
+      state === 'applied' ? 'Applied · ' + move : state === 'preview' ? 'Preview · ' + move : 'Shift ' + move
+    action.textContent = state === 'preview' ? 'Apply' : state === 'applied' ? 'Undo' : 'Preview'
+    action.disabled = !dx || state === 'ignored'
+    ignore.disabled = action.disabled || state === 'applied'
+    const locked = state === 'applied' || state === 'preview'
+    for (const control of [faces,manual,fill]) control.disabled = locked
+    pan.disabled = locked || fill.checked
+    local.disabled = locked || !faces.checked
+  }
+  pan.oninput = () => { state = 'dragging'; render() }
+  pan.onchange = settle
+  for (const control of [faces,manual,local,fill]) control.onchange = () => {
+    if (fill.checked) pan.value = 0
+    settle()
+  }
+  action.onclick = () => { state = {editing:'preview',preview:'applied',applied:'editing'}[state]; render() }
+  ignore.onclick = () => { state = 'ignored'; render() }
+  get('reset').onclick = () => {
+    faces.checked = local.checked = true; manual.checked = fill.checked = false; pan.value = 0; settle()
+  }
+  render()
+</script>
+</html>

@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// One immutable, upright image and its placement in the three-slide document.
+/// One immutable source and its upright placement in the three-slide document.
 public struct CarouselPNGExport: Sendable {
     public struct Difference: Equatable, Sendable {
         public fileprivate(set) var pixels = 0
@@ -33,13 +33,20 @@ public struct CarouselPNGExport: Sendable {
     }
 
     private let source: CGImage
+    private let orientation: CGImagePropertyOrientation
     private let photo: PhotoTransform
 
     public init(source: CGImage, photo: PhotoTransform) throws {
-        guard photo.sourceSize == CGSize(width: source.width, height: source.height) else {
+        try self.init(source: source, photo: photo, orientation: .up)
+    }
+
+    init(source: CGImage, photo: PhotoTransform, orientation: CGImagePropertyOrientation) throws {
+        let stored = CGSize(width: source.width, height: source.height)
+        guard photo.sourceSize == orientation.swappingAxesIfNeeded(stored) else {
             throw Failure.invalidSource
         }
         self.source = source
+        self.orientation = orientation
         self.photo = photo
     }
 
@@ -47,27 +54,36 @@ public struct CarouselPNGExport: Sendable {
     public func writeVerified() async throws -> Files {
         try Task.checkCancellation()
         let files = try Files()
-        for (columns, url) in zip(Carousel.columns, files.urls) {
-            try Task.checkCancellation()
-            try autoreleasepool {
-                let tile = try bitmap(width: columns.count)
-                // The bitmap context has a bottom-left origin. Translate the global
-                // document by one integer slice offset, keeping the source fractional.
-                tile.translateBy(x: -CGFloat(columns.lowerBound), y: 0)
-                let placed = photo.documentRect(forSourceRect: CGRect(origin: .zero, size: photo.sourceSize))
-                tile.draw(source, in: CGRect(x: placed.minX, y: CGFloat(Carousel.height) - placed.maxY,
-                                              width: placed.width, height: placed.height))
-                guard let image = tile.makeImage(),
-                      let target = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)
-                else { throw Failure.encoding }
-                CGImageDestinationAddImage(target, image, nil)
-                guard CGImageDestinationFinalize(target) else { throw Failure.encoding }
+        // Crops can retain the entire canvas. Release them before drawing the reference.
+        try autoreleasepool {
+            let canvas = try renderCanvas()
+            for (columns, url) in zip(Carousel.columns, files.urls) {
+                try Task.checkCancellation()
+                try autoreleasepool {
+                    let bounds = CGRect(x: columns.lowerBound, y: 0, width: columns.count, height: Carousel.height)
+                    guard let tile = canvas.cropping(to: bounds) else { throw Failure.bitmap }
+                    guard let target = CGImageDestinationCreateWithURL(url as CFURL, "public.png" as CFString, 1, nil)
+                    else { throw Failure.encoding }
+                    CGImageDestinationAddImage(target, tile, nil)
+                    guard CGImageDestinationFinalize(target) else { throw Failure.encoding }
+                }
             }
         }
         let difference = try compare(files.urls)
         guard difference.pixels == 0 else { throw Failure.mismatch(difference) }
         try Task.checkCancellation()
         return files
+    }
+
+    private func renderCanvas() throws -> CGImage {
+        let canvas = try bitmap(width: Carousel.width)
+        let placed = photo.documentRect(forSourceRect: CGRect(origin: .zero, size: photo.sourceSize))
+        // Preserve fractional placement when converting to the bitmap's bottom-left origin.
+        let bounds = CGRect(x: placed.minX, y: CGFloat(Carousel.height) - placed.maxY,
+                            width: placed.width, height: placed.height)
+        orientation.draw(source, in: bounds, on: canvas)
+        guard let image = canvas.makeImage() else { throw Failure.bitmap }
+        return image
     }
 
     /// Independently draw the source once across the full document. Compare the
@@ -78,8 +94,8 @@ public struct CarouselPNGExport: Sendable {
         let reference = try bitmap(width: Carousel.width)
         reference.translateBy(x: photo.origin.x, y: CGFloat(Carousel.height) - photo.origin.y)
         reference.scaleBy(x: photo.scale, y: photo.scale)
-        reference.draw(source, in: CGRect(x: 0, y: -photo.sourceSize.height,
-                                          width: photo.sourceSize.width, height: photo.sourceSize.height))
+        let bounds = CGRect(origin: CGPoint(x: 0, y: -photo.sourceSize.height), size: photo.sourceSize)
+        orientation.draw(source, in: bounds, on: reference)
         guard let expected = reference.data else { throw Failure.bitmap }
         var result = Difference()
         for (columns, url) in zip(Carousel.columns, urls) {
